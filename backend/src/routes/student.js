@@ -1,0 +1,70 @@
+import { Router } from 'express';
+import { z } from 'zod';
+import { fileURLToPath } from 'node:url';
+import path from 'node:path';
+import { pool } from '../database/pool.js';
+import { authenticate } from '../middleware/authenticate.js';
+import { getProgramDetails } from '../repositories/programRepository.js';
+import { programStatusExpression } from '../programStatus.js';
+
+const router = Router();
+router.use(authenticate, async (req, res, next) => {
+  if (req.auth.role !== 'student') return res.status(403).json({ message: 'دسترسی به پنل شاگرد مجاز نیست.' });
+  const [[student]] = await pool.execute(
+    `SELECT u.id,u.name,u.mobile FROM users u JOIN roles r ON r.id=u.role_id
+     WHERE u.id=? AND u.club_id=? AND u.status='active' AND r.name='student'`,
+    [req.auth.sub, req.auth.clubId],
+  );
+  if (!student) return res.status(403).json({ message: 'حساب شاگرد فعال نیست.' });
+  req.student = student;
+  next();
+});
+
+router.get('/', async (req, res) => {
+  const parsed = z.coerce.number().int().min(1).safeParse(req.query.page || 1);
+  if (!parsed.success) return res.status(400).json({ message: 'شماره صفحه معتبر نیست.' });
+  const page = parsed.data;
+  const params = [req.auth.sub, req.auth.clubId, req.auth.clubId];
+  const from = `FROM programs p JOIN users student ON student.id=p.student_id JOIN users coach ON coach.id=p.coach_id
+    WHERE p.student_id=? AND student.club_id=? AND coach.club_id=?`;
+  const [[stats]] = await pool.execute(
+    `SELECT COUNT(*) AS total,COALESCE(SUM((${programStatusExpression()})='active'),0) AS active,
+     COALESCE(SUM((${programStatusExpression()})='completed'),0) AS completed ${from}`, params,
+  );
+  const [programs] = await pool.execute(
+    `SELECT p.id,${programStatusExpression()} AS status,p.created_at AS createdAt,
+     COALESCE(p.started_at,p.created_at) AS startedAt,DATE_FORMAT(p.valid_until,'%Y-%m-%d') AS validUntil,
+     coach.name AS coachName,(SELECT d.title FROM program_details d WHERE d.program_id=p.id) AS title
+     ${from} ORDER BY p.created_at DESC,p.id DESC LIMIT 20 OFFSET ?`, [...params, (page - 1) * 20],
+  );
+  const [coaches] = await pool.execute(
+    `SELECT coach.id,coach.name FROM coach_students cs JOIN users coach ON coach.id=cs.coach_id
+     JOIN roles r ON r.id=coach.role_id WHERE cs.student_id=? AND coach.club_id=?
+     AND coach.status='active' AND r.name='coach' ORDER BY coach.name,coach.id`,
+    [req.auth.sub, req.auth.clubId],
+  );
+  res.json({ student: req.student, programs, coaches, stats, pagination: {
+    page, pages: Math.ceil(stats.total / 20), total: stats.total,
+  } });
+});
+
+router.get('/programs/:id', async (req, res) => {
+  const program = await getProgramDetails({ id: req.params.id, clubId: req.auth.clubId, studentId: req.auth.sub });
+  if (!program) return res.status(404).json({ message: 'برنامه پیدا نشد.' });
+  res.json(program);
+});
+
+router.get('/programs/:id/videos/:filename', async (req, res) => {
+  const { id, filename } = req.params;
+  if (!/^[a-f0-9-]+_[a-f0-9-]+\.(mp4|webm|mov)$/.test(filename)) return res.status(404).json({ message: 'ویدئو پیدا نشد.' });
+  const [[video]] = await pool.execute(
+    `SELECT e.id FROM program_exercises e JOIN programs p ON p.id=e.program_id
+     JOIN users student ON student.id=p.student_id JOIN users coach ON coach.id=p.coach_id
+     WHERE p.id=? AND p.student_id=? AND student.club_id=? AND coach.club_id=? AND e.video_url=? LIMIT 1`,
+    [id, req.auth.sub, req.auth.clubId, req.auth.clubId, '/api/coach/videos/' + filename],
+  );
+  if (!video) return res.status(404).json({ message: 'ویدئو پیدا نشد.' });
+  res.sendFile(path.join(fileURLToPath(new URL('../../storage/videos/', import.meta.url)), filename));
+});
+
+export default router;

@@ -1,0 +1,242 @@
+import React, { useEffect, useState } from 'react';
+import { uploadVideo, getExerciseLibrary, addLibraryExercise, updateLibraryExercise } from '../api/coach.js';
+import { measurementFields, emptyMeasurements } from '../utils/measurementFields.js';
+import { weekdays } from '../utils/weekdays.js';
+import { todayInPersian, persianDateAfterDays, persianDateToISO } from '../utils/persianDate.js';
+import PersianDatePicker from './PersianDatePicker.jsx';
+import { normalizeExerciseName } from '../utils/exerciseName.js';
+
+const newExercise = () => ({
+  key: crypto.randomUUID(), name: '', sets: 3,
+  repetitions: '۱۲', restSeconds: 60, notes: '', videoUrl: '',
+  days: [],
+  weeks: [],
+});
+
+export default function ProgramEditor({ students, busy, onSubmit, initialProgram }) {
+  const [form, setForm] = useState(() => ({
+    studentId: initialProgram?.studentId || new URLSearchParams(window.location.search).get('studentId') || '',
+    title: initialProgram?.title || '', notes: initialProgram?.notes || '',
+    validUntil: initialProgram?.validUntil ? todayInPersian(new Date(initialProgram.validUntil + 'T00:00:00Z')) : '',
+    exercises: initialProgram?.exercises.length ? initialProgram.exercises.map(exercise => ({
+      ...exercise, key: crypto.randomUUID(), notes: exercise.notes || '', videoUrl: exercise.videoUrl || '',
+      days: exercise.days || [], weeks: exercise.weeks || [],
+    })) : [newExercise()],
+    measurements: Object.fromEntries(measurementFields.map(([field]) => [field, initialProgram?.measurements?.[field] ?? ''])),
+  }));
+  const [uploading, setUploading] = useState(false);
+  const [error, setError] = useState('');
+  const [durationDays, setDurationDays] = useState('');
+  const [weekly, setWeekly] = useState(Boolean(initialProgram?.weekCount));
+  const [weekCount, setWeekCount] = useState(initialProgram?.weekCount || 4);
+  const [library, setLibrary] = useState([]);
+  const [libraryError, setLibraryError] = useState('');
+  const [libraryLoading, setLibraryLoading] = useState(true);
+  const [libraryAttempt, setLibraryAttempt] = useState(0);
+  const [savingToBank, setSavingToBank] = useState(false);
+  const [libraryNotice, setLibraryNotice] = useState('');
+  useEffect(() => {
+    const controller = new AbortController();
+    setLibraryLoading(true);
+    setLibraryError('');
+    getExerciseLibrary(controller.signal).then(result => {
+      if (!controller.signal.aborted) setLibrary(result.exercises);
+    }).catch(error => {
+      if (!controller.signal.aborted) setLibraryError(error.message);
+    }).finally(() => { if (!controller.signal.aborted) setLibraryLoading(false); });
+    return () => controller.abort();
+  }, [libraryAttempt]);
+  const bankByName = new Map(library.map(exercise => [normalizeExerciseName(exercise.name), exercise]));
+  const student = students.find(student => student.id === form.studentId);
+  const previousMeasurements = measurementFields.filter(([field]) =>
+    student?.[field] != null && String(student[field]).trim() !== '');
+  const disabled = busy || uploading || savingToBank;
+  const change = (field, value) => setForm(current => ({ ...current, [field]: value }));
+  function updateExercise(key, field, value) {
+    setForm(current => ({ ...current, exercises: current.exercises.map(exercise =>
+      exercise.key === key ? { ...exercise, [field]: value } : exercise) }));
+  }
+  function chooseLibraryExercise(key, id) {
+    const selected = library.find(exercise => exercise.id === id);
+    if (!selected) return;
+    setForm(current => ({ ...current, exercises: current.exercises.map(exercise =>
+      exercise.key === key ? { ...exercise, name: selected.name, notes: selected.notes, videoUrl: selected.videoUrl } : exercise) }));
+  }
+  async function saveToBank(exercise) {
+    if (disabled) return;
+    setSavingToBank(true);
+    setLibraryError('');
+    setLibraryNotice('');
+    try {
+      const existing = bankByName.get(normalizeExerciseName(exercise.name));
+      const payload = {
+        name: exercise.name, notes: exercise.notes, videoUrl: exercise.videoUrl,
+        revision: existing?.revision,
+      };
+      const { exercise: saved } = existing ? await updateLibraryExercise(existing.id, payload) : await addLibraryExercise(payload);
+      setLibrary(current => existing ? current.map(item => item.id === saved.id ? saved : item) : [...current, saved]);
+      setLibraryNotice('حرکت «' + saved.name + '» در بانک ذخیره شد.');
+    } catch (error) {
+      setLibraryError(error.message);
+      setLibraryAttempt(value => value + 1);
+    } finally { setSavingToBank(false); }
+  }
+  async function upload(key, file) {
+    if (!file) return;
+    setError('');
+    if (file.size > 50 * 1024 * 1024) { setError('حجم ویدئو باید حداکثر ۵۰ مگابایت باشد.'); return; }
+    if (!['video/mp4', 'video/webm', 'video/quicktime'].includes(file.type)) {
+      setError('فایل MP4، WebM یا MOV انتخاب کنید.'); return;
+    }
+    setUploading(true);
+    try { updateExercise(key, 'videoUrl', await uploadVideo(file)); }
+    catch (error) { setError(error.message); }
+    finally { setUploading(false); }
+  }
+  return <form className="program-editor" onSubmit={event => {
+    event.preventDefault();
+    const validUntil = form.validUntil.trim() ? persianDateToISO(form.validUntil) : null;
+    if (form.validUntil.trim() && !validUntil) {
+      setError('تاریخ شمسی معتبر را با قالب سال/ماه/روز وارد کنید، مثلاً ۱۴۰۵/۰۹/۱۲.');
+      return;
+    }
+    if (form.exercises.some(exercise => !exercise.days.length)) {
+      setError('برای هر حرکت، حداقل یک روز از هفته را انتخاب کنید.');
+      return;
+    }
+    setError('');
+    onSubmit({ ...form, validUntil, weekCount: weekly ? weekCount : null, revision: initialProgram?.revision,
+      measurements: Object.fromEntries(Object.entries(form.measurements).map(([field, value]) => [field, value === '' ? null : Number(value)])),
+      exercises: form.exercises.map(({ key, ...exercise }) => ({ ...exercise, weeks: weekly ? exercise.weeks : [] })) });
+  }}>
+    <fieldset disabled={disabled}>
+      <legend>مشخصات برنامه</legend>
+      <div className="coach-form">
+        <label>شاگرد<select required disabled={Boolean(initialProgram)} value={form.studentId} onChange={event => setForm(current => ({
+          ...current, studentId: event.target.value,
+          measurements: emptyMeasurements(),
+        }))}>
+          <option value="">انتخاب شاگرد</option>
+          {students.filter(student => student.status === 'active' || student.id === initialProgram?.studentId).map(student => <option key={student.id} value={student.id}>{student.name}</option>)}
+        </select></label>
+        <label>عنوان برنامه<input required maxLength={150} minLength={2} value={form.title} onChange={event => change('title', event.target.value)} placeholder="مثلاً برنامه قدرتی ماه اول" /></label>
+        <label>تعداد روز اعتبار<input type="number" inputMode="numeric" min={1} step={1} value={durationDays}
+          placeholder="مثلاً ۳۰" onChange={event => {
+            const value = event.target.value;
+            setDurationDays(value);
+            change('validUntil', value ? persianDateAfterDays(Number(value)) || '' : '');
+          }} /></label>
+        <PersianDatePicker value={form.validUntil} disabled={disabled} onChange={value => {
+          setDurationDays('');
+          change('validUntil', value);
+        }} />
+      </div>
+      {previousMeasurements.length > 0 && <details className="previous-measurements" key={student.id}>
+        <summary>آخرین اندازه‌های ثبت‌شده</summary>
+        <dl className="student-measurements">
+          {previousMeasurements.map(([field, label]) => <div key={field}><dt>{label}</dt><dd>{student[field]}</dd></div>)}
+        </dl>
+        {student.measuredAt && <p>آخرین اندازه‌گیری {new Intl.DateTimeFormat('fa-IR').format(new Date(student.measuredAt))}</p>}
+      </details>}
+      <details className="previous-measurements current-measurements" onInvalidCapture={event => { event.currentTarget.open = true; }}>
+        <summary>مشخصات بدنی این برنامه</summary>
+        <p>اندازه‌های فعلی شاگرد را برای این دوره ثبت کنید. وزن الزامی است.</p>
+        <div className="coach-form">
+          {measurementFields.map(([field, label]) =>
+            <label key={field}>{label}<input required={field === 'weight'} type="number" step="0.01" min={0.01} max={9999.99}
+              value={form.measurements[field]} onChange={event => change('measurements', { ...form.measurements, [field]: event.target.value })} /></label>)}
+        </div>
+      </details>
+      <label>توضیحات برنامه<textarea maxLength={5000} value={form.notes} onChange={event => change('notes', event.target.value)} /></label>
+    </fieldset>
+    <fieldset disabled={disabled}>
+      <legend>حرکات برنامه</legend>
+      <div className="exercise-library-bar">
+        <a href="/coach/exercises" target="_blank" rel="noreferrer">باز کردن بانک حرکات</a>
+        {libraryLoading && <span role="status">در حال دریافت بانک حرکات…</span>}
+      </div>
+      {libraryError && <p className="coach-feedback" role="alert">{libraryError}
+        <button type="button" onClick={() => setLibraryAttempt(value => value + 1)}>بارگذاری بانک</button></p>}
+      {libraryNotice && <p role="status">{libraryNotice}</p>}
+      <label className="weekly-program-toggle">
+        <input type="checkbox" checked={weekly} onChange={event => setWeekly(event.target.checked)} />
+        تنظیم اختیاری حرکات برای هفته‌های مختلف
+      </label>
+      {weekly && <div className="weekly-program-settings">
+        <label>تعداد هفته‌ها<select value={weekCount} onChange={event => {
+          const count = Number(event.target.value);
+          if (form.exercises.some(exercise => exercise.weeks.some(week => week > count))) {
+            setError('ابتدا انتخاب هفته‌های بالاتر را از حرکات بردارید.');
+            return;
+          }
+          setError('');
+          setWeekCount(count);
+        }}>
+          {Array.from({ length: 52 }, (_, index) => index + 1).map(week =>
+            <option key={week} value={week}>{week} هفته</option>)}
+        </select></label>
+        <p>برای هر حرکت، هفته‌های اجرای آن را انتخاب کنید. حرکات «همه هفته‌ها» در تمام دوره تکرار می‌شوند.</p>
+      </div>}
+      {form.exercises.map((exercise, index) => <section key={exercise.key} className="exercise-editor">
+        <div className="coach-title"><h2>حرکت {index + 1}</h2>
+          <button type="button" disabled={form.exercises.length === 1} onClick={() => change('exercises', form.exercises.filter(item => item.key !== exercise.key))}>حذف حرکت</button>
+        </div>
+        <div className="exercise-library-choice">
+          <label>انتخاب از بانک حرکات<select disabled={libraryLoading}
+            value={bankByName.get(normalizeExerciseName(exercise.name))?.videoUrl === exercise.videoUrl
+              ? bankByName.get(normalizeExerciseName(exercise.name))?.id || '' : ''}
+            onChange={event => chooseLibraryExercise(exercise.key, event.target.value)}>
+            <option value="">انتخاب حرکت یا ورود نام جدید</option>
+            {library.map(item => <option key={item.id} value={item.id}>{item.name}{item.videoUrl ? ' · دارای ویدئو' : ''}</option>)}
+          </select></label>
+          {bankByName.has(normalizeExerciseName(exercise.name)) ? <>
+            <span>این حرکت در بانک موجود است.</span>
+            {(bankByName.get(normalizeExerciseName(exercise.name)).videoUrl !== exercise.videoUrl ||
+              bankByName.get(normalizeExerciseName(exercise.name)).notes !== exercise.notes) &&
+              <button type="button" onClick={() => saveToBank(exercise)}>ثبت تغییرات در بانک</button>}
+          </> :
+            <button type="button" disabled={libraryLoading || Boolean(libraryError) || !normalizeExerciseName(exercise.name)}
+              onClick={() => saveToBank(exercise)}>افزودن این حرکت به بانک</button>}
+        </div>
+        {weekly && <fieldset className="exercise-weekdays">
+          <legend>هفته‌های اجرای این حرکت</legend>
+          <div>
+            <label><input type="checkbox" checked={exercise.weeks.length === 0}
+              onChange={() => updateExercise(exercise.key, 'weeks', [])} />همه هفته‌ها</label>
+            {Array.from({ length: weekCount }, (_, index) => index + 1).map(week => <label key={week}>
+              <input type="checkbox" checked={exercise.weeks.includes(week)} onChange={event => updateExercise(exercise.key, 'weeks',
+                event.target.checked ? [...exercise.weeks, week] : exercise.weeks.filter(value => value !== week))} />
+              هفته {week}
+            </label>)}
+          </div>
+        </fieldset>}
+        <div className="coach-form">
+          <label>نام حرکت<input required maxLength={150} value={exercise.name} onChange={event => updateExercise(exercise.key, 'name', event.target.value)} /></label>
+          <label>تعداد ست<input required type="number" min={1} max={100} value={exercise.sets} onChange={event => updateExercise(exercise.key, 'sets', event.target.value)} /></label>
+          <label>تکرار / مدت<input required maxLength={100} value={exercise.repetitions} onChange={event => updateExercise(exercise.key, 'repetitions', event.target.value)} placeholder="۱۲ یا ۳۰ ثانیه" /></label>
+          <label>استراحت (ثانیه)<input required type="number" min={0} max={3600} value={exercise.restSeconds} onChange={event => updateExercise(exercise.key, 'restSeconds', event.target.value)} /></label>
+        </div>
+        <fieldset className="exercise-weekdays">
+          <legend>روزهای اجرای این حرکت</legend>
+          <div>{weekdays.map(([day, label]) => <label key={day}>
+            <input type="checkbox" checked={exercise.days.includes(day)} onChange={event => updateExercise(exercise.key, 'days',
+              event.target.checked ? [...exercise.days, day] : exercise.days.filter(value => value !== day))} />
+            {label}
+          </label>)}</div>
+        </fieldset>
+        <label>توضیحات حرکت<textarea maxLength={2000} value={exercise.notes} onChange={event => updateExercise(exercise.key, 'notes', event.target.value)} /></label>
+        <div className="coach-form">
+          <label>لینک ویدئو<input dir="ltr" type={exercise.videoUrl.startsWith('/api/') ? 'text' : 'url'} value={exercise.videoUrl} maxLength={2000} onChange={event => updateExercise(exercise.key, 'videoUrl', event.target.value)} placeholder="https://…" /></label>
+          <label>بارگذاری ویدئو (حداکثر ۵۰ مگابایت)<input type="file" accept="video/mp4,video/webm,video/quicktime" onChange={event => upload(exercise.key, event.target.files[0])} /></label>
+        </div>
+        {exercise.videoUrl && <p role="status">ویدئو به این حرکت پیوست شده است.</p>}
+      </section>)}
+      <button type="button" disabled={form.exercises.length >= 100} onClick={() => change('exercises', [...form.exercises, {
+        ...newExercise(), days: [...form.exercises.at(-1).days], weeks: [...form.exercises.at(-1).weeks],
+      }])}>+ افزودن حرکت</button>
+    </fieldset>
+    {error && <p className="coach-feedback" role="alert">{error}</p>}
+    {uploading && <p role="status">در حال بارگذاری ویدئو…</p>}
+    <button className="coach-primary" type="submit" disabled={disabled}>{busy ? 'در حال ذخیره…' : initialProgram ? 'ذخیره تغییرات برنامه' : 'ثبت و فعال‌سازی برنامه'}</button>
+  </form>;
+}

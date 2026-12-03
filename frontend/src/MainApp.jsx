@@ -1,0 +1,47 @@
+import React from 'react';
+import LandingPage from './pages/LandingPage.jsx';
+import LoginPage from './pages/LoginPage.jsx';
+import AdminDashboard from './pages/AdminDashboard.jsx';
+import MembersPage from './pages/MembersPage.jsx';
+import CoachesPage from './pages/CoachesPage.jsx';
+import ProtectedAdminRoute from './components/auth/ProtectedAdminRoute.jsx';
+import CoachDashboard from './pages/CoachDashboard.jsx';
+import AdminProgramsPage from './pages/AdminProgramsPage.jsx';
+import StudentDashboard from './pages/StudentDashboard.jsx';
+import ExerciseLibraryPage from './pages/ExerciseLibraryPage.jsx';
+import { getSession, isAdminSession } from './utils/authStorage.js';
+
+export default function MainApp() {
+  const path = window.location.pathname.replace(/\/$/, '') || '/';
+  const { token, user } = getSession();
+  const isCoach = Boolean(token && user?.role?.name === 'coach');
+  const isStudent = Boolean(token && user?.role?.name === 'student');
+  if (path === '/student') {
+    if (isStudent) return <StudentDashboard user={user} />;
+    window.location.replace(isAdminSession() ? '/admin' : isCoach ? '/coach' : '/login');
+    return null;
+  }
+  if (isStudent && (path === '/' || path === '/login')) {
+    window.location.replace('/student');
+    return null;
+  }
+  const editMatch = path.match(/^\/coach\/programs\/([^/]+)\/edit$/);
+  if (path === '/coach' || path === '/coach/programs/new' || path === '/coach/exercises' || editMatch) {
+    if (isCoach && path === '/coach/exercises') return <ExerciseLibraryPage user={user} />;
+    if (isCoach) return <CoachDashboard user={user} creating={path === '/coach/programs/new' || Boolean(editMatch)} editingId={editMatch?.[1]} />;
+    window.location.replace(isAdminSession() ? '/admin' : '/login');
+    return null;
+  }
+  if (isCoach && (path === '/' || path === '/login')) {
+    window.location.replace('/coach');
+    return null;
+  }
+  if (path === '/login') return isAdminSession() ? <AdminDashboard /> : <LoginPage />;
+  if (path === '/admin') return <ProtectedAdminRoute><AdminDashboard /></ProtectedAdminRoute>;
+  if (path === '/admin/members') return <ProtectedAdminRoute><MembersPage /></ProtectedAdminRoute>;
+  if (path === '/admin/coaches') return <ProtectedAdminRoute><CoachesPage /></ProtectedAdminRoute>;
+  if (path === '/admin/programs') return <ProtectedAdminRoute><AdminProgramsPage /></ProtectedAdminRoute>;
+  if (path === '/admin/exercises') return <ProtectedAdminRoute><ExerciseLibraryPage user={user} admin /></ProtectedAdminRoute>;
+  if (path === '/' && isAdminSession()) return <AdminDashboard />;
+  return <LandingPage />;
+}

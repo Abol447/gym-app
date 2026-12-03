@@ -1,0 +1,89 @@
+import React, { useEffect, useRef, useState } from 'react';
+import { getStudentDashboard } from '../api/student.js';
+import { clearSession } from '../utils/authStorage.js';
+import ProgramView from '../components/ProgramView.jsx';
+import './CoachDashboard.css';
+
+const statusLabels = { active: 'فعال', completed: 'تکمیل‌شده', cancelled: 'لغوشده' };
+const number = new Intl.NumberFormat('fa-IR');
+const date = new Intl.DateTimeFormat('fa-IR', { timeZone: 'Asia/Tehran' });
+function logout() { clearSession(); window.location.replace('/login'); }
+
+export default function StudentDashboard({ user }) {
+  const [data, setData] = useState(null);
+  const [page, setPage] = useState(1);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [attempt, setAttempt] = useState(0);
+  const [selected, setSelected] = useState(new URLSearchParams(window.location.search).get('program'));
+  const detail = useRef(null);
+  useEffect(() => {
+    const controller = new AbortController();
+    setLoading(true);
+    setError('');
+    getStudentDashboard(page, controller.signal).then(result => {
+      if (!controller.signal.aborted) setData(result);
+    }).catch(error => {
+      if (controller.signal.aborted) return;
+      if (error.status === 401) return logout();
+      setError(error instanceof TypeError ? 'ارتباط با سرور برقرار نشد.' : error.message);
+    }).finally(() => { if (!controller.signal.aborted) setLoading(false); });
+    return () => controller.abort();
+  }, [page, attempt]);
+  useEffect(() => {
+    const timer = setInterval(() => setAttempt(value => value + 1), 60000);
+    return () => clearInterval(timer);
+  }, []);
+  useEffect(() => {
+    if (selected) detail.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }, [selected]);
+
+  return <main className="coach-panel student-panel" dir="rtl">
+    <header className="coach-header">
+      <a href="/student">باشگاه من · پنل شاگرد</a>
+      <button type="button" onClick={logout}>خروج از حساب</button>
+    </header>
+    <div className="coach-content">
+      <div className="student-welcome">
+        <div><h1>سلام، {data?.student.name || user.name}</h1><p>برنامه‌های تمرینی و روند تغییر اندازه‌های بدنی شما</p></div>
+        <span>{date.format(new Date())}</span>
+      </div>
+      {error && <div className="coach-feedback" role="alert">{error}
+        <button type="button" onClick={() => setAttempt(value => value + 1)}>تلاش دوباره</button>
+      </div>}
+      {loading && <p role="status">در حال دریافت برنامه‌های شما…</p>}
+      {data && !error && <>
+        <dl className="coach-stats">
+          {[['همه برنامه‌ها', data.stats.total], ['برنامه‌های فعال', data.stats.active], ['برنامه‌های تکمیل‌شده', data.stats.completed]]
+            .map(([label, count]) => <div key={label}><dt>{label}</dt><dd>{number.format(count)}</dd></div>)}
+        </dl>
+        <section className="coach-card">
+          <h2>مربی‌های من</h2>
+          {data.coaches.length ? <div className="student-coaches">{data.coaches.map(coach =>
+            <span key={coach.id}>{coach.name}</span>)}</div> : <p>مدیر باشگاه هنوز مربی فعالی برای شما تعیین نکرده است.</p>}
+        </section>
+        <section className="coach-card">
+          <h2>برنامه‌های من</h2>
+          {!data.programs.length ? <p>هنوز برنامه‌ای برای شما ثبت نشده است.</p> :
+            <div className="coach-table"><table>
+              <thead><tr><th scope="col">برنامه</th><th scope="col">مربی</th><th scope="col">تاریخ شروع</th>
+                <th scope="col">اعتبار تا</th><th scope="col">وضعیت</th><th scope="col">جزئیات</th></tr></thead>
+              <tbody>{data.programs.map(program => <tr key={program.id}>
+                <th scope="row">{program.title || 'بدون عنوان'}</th><td>{program.coachName}</td>
+                <td>{date.format(new Date(program.startedAt || program.createdAt))}</td>
+                <td>{program.validUntil ? date.format(new Date(program.validUntil)) : '—'}</td>
+                <td><span className="coach-status" data-status={program.status}>{statusLabels[program.status]}</span></td>
+                <td><button className="coach-primary" type="button" onClick={() => setSelected(program.id)}>مشاهده برنامه</button></td>
+              </tr>)}</tbody>
+            </table></div>}
+          {data.pagination.pages > 1 && <div className="student-pagination">
+            <button type="button" disabled={loading || page === 1} onClick={() => setPage(value => value - 1)}>صفحه قبل</button>
+            <span>صفحه {number.format(page)} از {number.format(data.pagination.pages)}</span>
+            <button type="button" disabled={loading || page >= data.pagination.pages} onClick={() => setPage(value => value + 1)}>صفحه بعد</button>
+          </div>}
+        </section>
+        <div ref={detail}>{selected && <ProgramView id={selected} student onClose={() => setSelected(null)} />}</div>
+      </>}
+    </div>
+  </main>;
+}

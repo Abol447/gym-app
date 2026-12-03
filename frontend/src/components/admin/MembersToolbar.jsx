@@ -1,0 +1,2 @@
+import React from 'react';
+export default function MembersToolbar({search,status,onSearch,onStatus,onAdd}){return <div className="members-toolbar"><div className="members-search">⌕<input value={search} onChange={e=>onSearch(e.target.value)} placeholder="جست‌وجوی نام یا شماره همراه" /></div><select value={status} onChange={e=>onStatus(e.target.value)}><option value="">همه وضعیت‌ها</option><option value="active">فعال</option><option value="inactive">غیرفعال</option><option value="blocked">مسدود</option></select><button onClick={onAdd}>+ افزودن عضو</button></div>;}
