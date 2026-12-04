@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import LandingPage from './pages/LandingPage.jsx';
 import LoginPage from './pages/LoginPage.jsx';
 import AdminDashboard from './pages/AdminDashboard.jsx';
@@ -9,11 +9,34 @@ import CoachDashboard from './pages/CoachDashboard.jsx';
 import AdminProgramsPage from './pages/AdminProgramsPage.jsx';
 import StudentDashboard from './pages/StudentDashboard.jsx';
 import ExerciseLibraryPage from './pages/ExerciseLibraryPage.jsx';
-import { getSession, isAdminSession } from './utils/authStorage.js';
+import ReportsPage from './pages/ReportsPage.jsx';
+import { clearSession, getSession, getTokenExpiry, isAdminSession } from './utils/authStorage.js';
 
 export default function MainApp() {
   const path = window.location.pathname.replace(/\/$/, '') || '/';
   const { token, user } = getSession();
+  const expiry = token ? getTokenExpiry(token) : null;
+  useEffect(() => {
+    if (!token || expiry === null) return;
+    let timer;
+    function checkExpiry() {
+      if (getSession().token !== token) return;
+      const remaining = expiry - Date.now();
+      if (remaining <= 0) {
+        clearSession();
+        window.location.replace('/login');
+        return;
+      }
+      timer = window.setTimeout(checkExpiry, Math.min(remaining, 2147483647));
+    }
+    checkExpiry();
+    return () => window.clearTimeout(timer);
+  }, [token, expiry]);
+  if (token && expiry !== null && expiry <= Date.now()) {
+    clearSession();
+    window.location.replace('/login');
+    return null;
+  }
   const isCoach = Boolean(token && user?.role?.name === 'coach');
   const isStudent = Boolean(token && user?.role?.name === 'student');
   if (path === '/student') {
@@ -41,6 +64,7 @@ export default function MainApp() {
   if (path === '/admin/members') return <ProtectedAdminRoute><MembersPage /></ProtectedAdminRoute>;
   if (path === '/admin/coaches') return <ProtectedAdminRoute><CoachesPage /></ProtectedAdminRoute>;
   if (path === '/admin/programs') return <ProtectedAdminRoute><AdminProgramsPage /></ProtectedAdminRoute>;
+  if (path === '/admin/reports') return <ProtectedAdminRoute><ReportsPage /></ProtectedAdminRoute>;
   if (path === '/admin/exercises') return <ProtectedAdminRoute><ExerciseLibraryPage user={user} admin /></ProtectedAdminRoute>;
   if (path === '/' && isAdminSession()) return <AdminDashboard />;
   return <LandingPage />;

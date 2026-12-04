@@ -10,6 +10,8 @@ import coachRouter from './routes/coach.js';
 import coachStudentsRouter from './routes/coachStudents.js';
 import adminProgramsRouter from './routes/adminPrograms.js';
 import studentRouter from './routes/student.js';
+import adminReportsRouter from './routes/adminReports.js';
+import adminDashboardRouter from './routes/adminDashboard.js';
 import { createExerciseLibraryRouter } from './routes/exerciseLibrary.js';
 
 export function createApp({ userRepository } = {}) {
@@ -37,6 +39,8 @@ export function createApp({ userRepository } = {}) {
   app.use('/api/coach', coachRouter);
   app.use('/api/admin/coaches', coachStudentsRouter);
   app.use('/api/admin/programs', adminProgramsRouter);
+  app.use('/api/admin/reports', adminReportsRouter);
+  app.use('/api/admin/dashboard', adminDashboardRouter);
   app.use('/api/student', studentRouter);
 
   app.use(notFound);

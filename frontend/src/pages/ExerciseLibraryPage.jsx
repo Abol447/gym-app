@@ -95,7 +95,7 @@ export default function ExerciseLibraryPage({ user, admin = false }) {
       </section>
       <section className="coach-card">
         <div className="coach-title"><h2>حرکات ذخیره‌شده</h2>
-          <label>جست‌وجوی حرکت<input value={search} onChange={event => setSearch(event.target.value)} /></label>
+          <label className="exercise-library-search">جست‌وجوی حرکت<input value={search} onChange={event => setSearch(event.target.value)} /></label>
         </div>
         {loading ? <p role="status">در حال دریافت بانک حرکات…</p> : !visible.length ? <p>حرکتی پیدا نشد.</p> :
           <div className="coach-table"><table>

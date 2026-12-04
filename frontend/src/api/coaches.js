@@ -1,3 +1,4 @@
+import { authenticatedFetch } from '../utils/authStorage.js';
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:4000/api';
 
 const headers = () => ({
@@ -14,7 +15,7 @@ function getErrorMessage(data) {
 }
 
 async function request(path, options = {}) {
-  const response = await fetch(`${API_URL}${path}`, {
+  const response = await authenticatedFetch(`${API_URL}${path}`, {
     ...options,
     headers: headers(),
   });

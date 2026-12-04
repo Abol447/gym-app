@@ -6,17 +6,17 @@ const items = [
   ['♧', 'مربی‌ها', '/admin/coaches'],
   ['▤', 'برنامه‌ها', '/admin/programs'],
   ['◇', 'بانک حرکات', '/admin/exercises'],
-  ['◫', 'گزارش‌ها', '#reports'],
+  ['◫', 'گزارش‌ها', '/admin/reports'],
 ];
 
 export default function AdminSidebar({ onLogout }) {
-  const currentPath = window.location.pathname;
+  const currentPath = window.location.pathname.replace(/\/$/, '') || '/';
 
   return (
     <aside className="admin-sidebar">
       <a className="admin-logo" href="/"><span>G</span><b>باشگاه من</b></a>
       <nav>{items.map(([icon, label, href]) => {
-        const isActive = href.startsWith('/') && currentPath === href;
+        const isActive = href.startsWith('/') && (currentPath === href || (href === '/admin' && (currentPath === '/' || currentPath === '/login')));
 
         return (
           <a className={isActive ? 'active' : ''} href={href} key={label}>
