@@ -1,27 +1,24 @@
-import React, { useEffect, useState } from 'react';
-import { getOverview } from '../api/public.js';
+import React from 'react';
+import './LandingPage.css';
 
-const fallback = { stats: [{ value: '+۱۲۰', label: 'باشگاه فعال' }, { value: '+۸ هزار', label: 'ورزشکار' }, { value: '+۳۵۰', label: 'مربی حرفه‌ای' }] };
 const features = [
-  { number: '01', title: 'مدیریت اعضا', text: 'پرونده، وضعیت عضویت و اطلاعات هر ورزشکار را یک‌جا و همیشه در دسترس داشته باشید.' },
-  { number: '02', title: 'برنامه تمرینی', text: 'مربی‌ها برنامه‌های دقیق می‌سازند و ورزشکار اجرای هر جلسه را ثبت می‌کند.' },
-  { number: '03', title: 'اندازه‌گیری پیشرفت', text: 'تغییرات وزن، ترکیب بدن و رکوردها را در طول زمان واضح و قابل پیگیری ببینید.' },
+  ['برنامه‌ای به اندازه هر شاگرد', 'حرکت، ست، تکرار و روزهای تمرین را مشخص کنید. برای دوره‌های متنوع، هفته‌های مختلف را جداگانه تنظیم کنید.'],
+  ['حرکت‌ها، همیشه در دسترس', 'بانک مشترک باشگاه را بسازید و حرکت‌ها را همراه توضیحات و ویدئو به برنامه اضافه کنید.'],
+  ['مسیر پیشرفت، ثبت‌شده', 'اندازه‌های بدنی را همراه هر برنامه ثبت کنید تا اطلاعات دوره‌های قبلی برای بررسی پیشرفت در دسترس باشد.'],
 ];
 
 export default function LandingPage() {
-  const [overview, setOverview] = useState(fallback);
-  useEffect(() => { getOverview().then(setOverview).catch(() => setOverview(fallback)); }, []);
-  return <div className="landing-page">
-    <header className="site-header"><a className="site-logo" href="/"><span>G</span><b>باشگاه من</b></a><nav><a href="#features">امکانات</a><a href="#workflow">نحوه کار</a><a href="#about">درباره ما</a></nav><a className="header-login" href="/login">ورود به پنل <span>←</span></a></header>
+  return <div className="public-home" dir="rtl">
+    <header className="public-nav"><a className="public-logo" href="/"><span>G</span>باشگاه من</a><nav aria-label="ناوبری اصلی"><a href="#features">امکانات</a><a href="#panels">پنل‌ها</a><a href="#start">شروع همکاری</a></nav><div><a href="/login">ورود</a><a className="public-button" href="/register">ثبت‌نام باشگاه ←</a></div></header>
     <main>
-      <section className="hero"><div className="hero-content"><span className="hero-kicker"><i /> مدیریت باشگاه، بدون پیچیدگی</span><h1>هر چیزی که برای<br /><em>رشد باشگاه</em> لازم دارید.</h1><p>از برنامه‌ریزی تمرین تا دنبال‌کردن پیشرفت ورزشکار؛ یک فضای یکپارچه برای مدیر، مربی و شاگرد.</p><div className="hero-actions"><a className="primary-cta" href="/login">شروع مدیریت <span>←</span></a><a className="secondary-cta" href="#features">مشاهده امکانات</a></div></div>
-        <div className="hero-visual"><div className="visual-glow" /><div className="dashboard-card"><div className="dash-head"><div><small>امروز</small><strong>وضعیت باشگاه</strong></div><span className="dash-avatar">م</span></div><div className="dash-grid"><div className="metric"><small>اعضای فعال</small><b>۲۴۸</b><span>↑ ۱۲٪</span></div><div className="metric"><small>تمرین امروز</small><b>۶۷</b><span>↑ ۸٪</span></div></div><div className="chart-card"><div className="chart-title"><b>روند فعالیت</b><small>این هفته</small></div><div className="bars">{[42,62,50,78,68,91,73].map((height,i) => <i key={i} style={{ height: `${height}%` }} />)}</div></div><div className="member-row"><span className="member-avatar">ع</span><div><b>علی محمدی</b><small>برنامه افزایش حجم</small></div><strong>۸۴٪</strong></div></div><div className="floating-badge"><span>✓</span><div><b>تمرین ثبت شد</b><small>همین الان</small></div></div></div>
+      <section className="public-hero">
+        <div className="public-hero-copy"><p className="public-eyebrow">برای باشگاهی که با هم می‌سازید</p><h1>تمرین را بسازید.<br /><span>پیشرفت را همراهی کنید.</span></h1><p className="public-lead">یک فضای مشترک برای مدیر باشگاه، مربی و شاگرد. از نوشتن برنامه تمرینی تا نگهداری اطلاعات هر دوره، همه‌چیز منظم و در دسترس.</p><div className="public-hero-actions"><a className="public-button" href="/register">باشگاه خود را بسازید ←</a><a href="#features">آشنایی با امکانات ↓</a></div><p className="public-note">در مرحله دسترسی اولیه، همراه باشگاه‌های آشنا شروع می‌کنیم.</p></div>
+        <div className="public-preview" aria-label="پیش‌نمایش نمونه برنامه تمرینی"><div className="preview-top"><span>پیش‌نمایش پنل مربی</span><span className="preview-mark">G</span></div><div className="preview-title"><small>برنامه تمرینی نمونه</small><h2>یک شروع قوی، یک مسیر مشخص</h2></div><div className="preview-days"><span>شنبه</span><span>دوشنبه</span><span>چهارشنبه</span></div><div className="preview-table"><div><span>حرکت</span><span>ست × تکرار</span></div><div><b>پرس سینه</b><span>۳ × ۱۲</span></div><div><b>اسکوات</b><span>۴ × ۱۰</span></div><div><b>لت سیم‌کش</b><span>۳ × ۱۲</span></div></div><div className="preview-bottom"><span>اطلاعات هر دوره کنار برنامه</span><b>هفته اول</b></div></div>
       </section>
-      <section className="stats-strip">{overview.stats.map((stat) => <div key={stat.label}><b>{stat.value}</b><span>{stat.label}</span></div>)}</section>
-      <section className="features-section" id="features"><div className="section-heading"><span className="hero-kicker"><i /> ابزارهای اصلی</span><h2>تمرکز روی ورزش،<br />نه کارهای تکراری.</h2><p>فرآیندهای روزمره باشگاه را ساده کرده‌ایم تا وقت بیشتری برای اعضا و رشد مجموعه داشته باشید.</p></div><div className="feature-grid">{features.map((feature) => <article className="feature-card" key={feature.number}><span>{feature.number}</span><h3>{feature.title}</h3><p>{feature.text}</p><a href="/login">بیشتر بدانید ←</a></article>)}</div></section>
-      <section className="workflow" id="workflow"><div><span className="hero-kicker"><i /> یک جریان ساده</span><h2>از ثبت عضو تا دیدن نتیجه</h2></div><ol><li><b>۱</b><span><strong>عضو را اضافه کنید</strong><small>اطلاعات پایه و اهداف ورزشی</small></span></li><li><b>۲</b><span><strong>برنامه بسازید</strong><small>حرکت، ست و تکرار دقیق</small></span></li><li><b>۳</b><span><strong>پیشرفت را ببینید</strong><small>گزارش‌های روشن و کاربردی</small></span></li></ol></section>
-      <section className="final-cta" id="about"><span>آماده‌ای باشگاهت را حرفه‌ای‌تر مدیریت کنی؟</span><a href="/login">ورود به سامانه ←</a></section>
-    </main><footer><a className="site-logo" href="/"><span>G</span><b>باشگاه من</b></a><p>سامانه یکپارچه مدیریت باشگاه و برنامه تمرینی</p><small>© ۱۴۰۵ باشگاه من</small></footer>
+      <section className="public-features" id="features"><div className="public-section-heading"><p className="public-eyebrow">ابزارهای روزمره باشگاه</p><h2>وقت بیشتر برای مربی‌گری.</h2><p>برنامه‌ها و اطلاعات شاگردها را در یک مسیر مشخص مدیریت کنید.</p></div><div className="public-feature-grid">{features.map(([title, text]) => <article key={title}><h3>{title}</h3><p>{text}</p></article>)}</div></section>
+      <section className="public-panels" id="panels"><div><p className="public-eyebrow">سه نقش، یک باشگاه</p><h2>هر کس، فضای خودش.</h2><p>مدیر اعضا را سامان می‌دهد، مربی برنامه را آماده می‌کند و شاگرد تمرین‌ها را می‌بیند.</p><a href="/register">شروع با حساب مدیر باشگاه ←</a></div><div className="public-role-list"><article><h3>مدیر باشگاه</h3><p>مدیریت اعضا و مربی‌ها، تخصیص شاگرد، مشاهده برنامه‌ها و مدیریت بانک حرکات.</p></article><article><h3>مربی</h3><p>نوشتن و ویرایش برنامه، انتخاب روز و هفته، ثبت اندازه‌ها و پیوست ویدئوی حرکات.</p></article><article><h3>شاگرد</h3><p>دسترسی به برنامه شخصی، انتخاب هفته و مشاهده جزئیات و ویدئوی هر حرکت.</p></article></div></section>
+      <section className="public-start" id="start"><div><p className="public-eyebrow">از باشگاه خودتان شروع کنید</p><h2>اولین برنامه را همین‌جا بنویسید.</h2><p>حساب مدیر بسازید، مربی و شاگرد را اضافه کنید و برنامه تمرینی را آماده کنید.</p></div><a className="public-button" href="/register">ثبت‌نام باشگاه ←</a></section>
+      <section className="public-faq"><h2>پیش از شروع</h2><details><summary>ثبت‌نام برای چه کسی است؟</summary><p>مدیر باشگاه ثبت‌نام می‌کند و یک فضای مستقل برای باشگاه می‌سازد. حساب مربی‌ها و شاگردها از داخل پنل مدیریت اضافه می‌شود.</p></details><details><summary>آیا می‌توان برنامه هفتگی نوشت؟</summary><p>بله. روزهای هر حرکت را انتخاب می‌کنید و در صورت نیاز، برنامه را برای هفته‌های مختلف دوره تنظیم می‌کنید.</p></details><details><summary>چطور شاگرد ویدئوی حرکت را می‌بیند؟</summary><p>مربی ویدئو را به حرکت پیوست می‌کند. شاگرد از داخل برنامه با انتخاب مشاهده ویدئو به آن دسترسی دارد.</p></details></section>
+    </main><footer className="public-footer"><a className="public-logo" href="/"><span>G</span>باشگاه من</a><p>فضای مشترک مدیریت باشگاه و برنامه تمرینی</p><a href="/login">ورود به پنل ←</a></footer>
   </div>;
 }
-

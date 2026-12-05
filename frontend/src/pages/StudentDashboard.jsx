@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { getStudentDashboard } from '../api/student.js';
 import { clearSession } from '../utils/authStorage.js';
 import ProgramView from '../components/ProgramView.jsx';
+import MeasurementChart from '../components/MeasurementChart.jsx';
 import './CoachDashboard.css';
 
 const statusLabels = { active: 'فعال', completed: 'تکمیل‌شده', cancelled: 'لغوشده' };
@@ -57,6 +58,7 @@ export default function StudentDashboard({ user }) {
           {[['همه برنامه‌ها', data.stats.total], ['برنامه‌های فعال', data.stats.active], ['برنامه‌های تکمیل‌شده', data.stats.completed]]
             .map(([label, count]) => <div key={label}><dt>{label}</dt><dd>{number.format(count)}</dd></div>)}
         </dl>
+        <MeasurementChart measurements={data.measurements} />
         <section className="coach-card">
           <h2>مربی‌های من</h2>
           {data.coaches.length ? <div className="student-coaches">{data.coaches.map(coach =>

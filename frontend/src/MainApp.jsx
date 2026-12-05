@@ -1,6 +1,7 @@
 import React, { useEffect } from 'react';
 import LandingPage from './pages/LandingPage.jsx';
 import LoginPage from './pages/LoginPage.jsx';
+import RegisterPage from './pages/RegisterPage.jsx';
 import AdminDashboard from './pages/AdminDashboard.jsx';
 import MembersPage from './pages/MembersPage.jsx';
 import CoachesPage from './pages/CoachesPage.jsx';
@@ -60,6 +61,7 @@ export default function MainApp() {
     return null;
   }
   if (path === '/login') return isAdminSession() ? <AdminDashboard /> : <LoginPage />;
+  if (path === '/register') return <RegisterPage />;
   if (path === '/admin') return <ProtectedAdminRoute><AdminDashboard /></ProtectedAdminRoute>;
   if (path === '/admin/members') return <ProtectedAdminRoute><MembersPage /></ProtectedAdminRoute>;
   if (path === '/admin/coaches') return <ProtectedAdminRoute><CoachesPage /></ProtectedAdminRoute>;

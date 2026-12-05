@@ -5,6 +5,10 @@
 .reports-page input, .reports-page select, .reports-page button { font: inherit; border: 1px solid #c9d8ce; border-radius: 9px; background: white; padding: 9px 12px; color: #172a22; }
 .reports-page button { cursor: pointer; }
 .reports-page button:disabled { opacity: .5; cursor: default; }
+.reports-filters > button[aria-pressed="true"] { background: #e6f3d9; border-color: #709b47; color: #28582f; }
+.reports-filters .coach-date-field { min-width: 185px; margin-bottom: 0; flex: 0 1 210px; }
+.reports-filters .persian-date-trigger { min-height: 48px; }
+.reports-applied { color: #146044; font-size: 13px; }
 .reports-note { color: #627168; font-size: 13px; line-height: 1.8; }
 .reports-error { color: #a13d3d; }
 .reports-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin: 20px 0; }

@@ -43,7 +43,13 @@ router.get('/', async (req, res) => {
      AND coach.status='active' AND r.name='coach' ORDER BY coach.name,coach.id`,
     [req.auth.sub, req.auth.clubId],
   );
-  res.json({ student: req.student, programs, coaches, stats, pagination: {
+  const [measurements] = await pool.execute(
+    `SELECT id,measured_at AS measuredAt,weight,height,arm_size AS armSize,
+     chest_size AS chestSize,waist_size AS waistSize,hip_size AS hipSize,
+     thigh_size AS thighSize,calf_size AS calfSize
+     FROM body_measurements WHERE student_id=? ORDER BY measured_at,id`, [req.auth.sub],
+  );
+  res.json({ student: req.student, programs, coaches, measurements, stats, pagination: {
     page, pages: Math.ceil(stats.total / 20), total: stats.total,
   } });
 });

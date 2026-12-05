@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useId, useRef, useState } from 'react';
 import { persianDateToISO, todayInPersian } from '../utils/persianDate.js';
 
 const months = ['فروردین', 'اردیبهشت', 'خرداد', 'تیر', 'مرداد', 'شهریور', 'مهر', 'آبان', 'آذر', 'دی', 'بهمن', 'اسفند'];
@@ -6,7 +6,8 @@ const week = ['شنبه', 'یکشنبه', 'دوشنبه', 'سه‌شنبه', 'چ
 const numbers = new Intl.NumberFormat('fa-IR', { useGrouping: false });
 const displayDate = value => value.replace(/\d/g, digit => '۰۱۲۳۴۵۶۷۸۹'[Number(digit)]);
 
-export default function PersianDatePicker({ value, onChange, disabled }) {
+export default function PersianDatePicker({ value, onChange, disabled, label = 'اعتبار تا (شمسی، اختیاری)' }) {
+  const id = useId();
   const [open, setOpen] = useState(false);
   const [year, setYear] = useState(0);
   const [month, setMonth] = useState(1);
@@ -36,16 +37,16 @@ export default function PersianDatePicker({ value, onChange, disabled }) {
   const today = todayInPersian();
 
   return <div className="coach-date-field">
-    <span id="program-date-label">اعتبار تا (شمسی، اختیاری)</span>
+    <span id={`${id}-label`}>{label}</span>
     <button className="persian-date-trigger" type="button" disabled={disabled}
-      aria-labelledby="program-date-label program-date-value" aria-haspopup="dialog" aria-expanded={open} onClick={showCalendar}>
-      <span id="program-date-value" dir="ltr">{value ? displayDate(value) : 'انتخاب تاریخ'}</span>
+      aria-labelledby={`${id}-label ${id}-value`} aria-haspopup="dialog" aria-expanded={open} onClick={showCalendar}>
+      <span id={`${id}-value`} dir="ltr">{value ? displayDate(value) : 'انتخاب تاریخ'}</span>
       <span aria-hidden="true">⌄</span>
     </button>
-    <dialog ref={dialog} className="persian-calendar" dir="rtl" aria-labelledby="persian-calendar-title"
+    <dialog ref={dialog} className="persian-calendar" dir="rtl" aria-labelledby={`${id}-title`}
       onCancel={event => { event.preventDefault(); setOpen(false); }}>
       <div className="persian-calendar-title">
-        <h3 id="persian-calendar-title">انتخاب تاریخ شمسی</h3>
+        <h3 id={`${id}-title`}>انتخاب تاریخ شمسی</h3>
         <button type="button" aria-label="بستن تقویم" onClick={() => setOpen(false)}>×</button>
       </div>
       {open && <>

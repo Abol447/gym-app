@@ -19,8 +19,6 @@
 .admin-header { min-height: 104px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid #dfe5dc; }
 .admin-header h1 { margin: 4px 0 0; font-size: 25px; }.admin-header small { color: #7b8780; }
 .admin-header-actions, .admin-user { display: flex; align-items: center; gap: 15px; }
-.admin-header-actions > button { position: relative; width: 42px; height: 42px; border: 1px solid #d9e0d8; border-radius: 12px; background: #fff; }
-.admin-header-actions > button span { position: absolute; top: 8px; right: 9px; width: 6px; height: 6px; border-radius: 50%; background: #a7db35; }
 .admin-user { padding-right: 15px; border-right: 1px solid #dfe5dc; }.admin-user > span { width: 42px; height: 42px; display: grid; place-items: center; border-radius: 13px; background: #15241b; color: #b6ed3c; font-weight: 800; }.admin-user div { display: flex; flex-direction: column; gap: 2px; }.admin-user b { font-size: 13px; }
 .admin-welcome { margin: 30px 0 22px; padding: 30px 34px; display: flex; align-items: center; justify-content: space-between; border-radius: 22px; overflow: hidden; position: relative; color: #f5f8f4; background: #101e17; }
 .admin-welcome::after { content: ''; position: absolute; width: 230px; height: 230px; left: -60px; top: -105px; border: 1px solid rgba(182,237,60,.18); border-radius: 50%; box-shadow: 0 0 50px rgba(182,237,60,.08); }
