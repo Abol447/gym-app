@@ -32,11 +32,12 @@ export function createExerciseLibraryRouter(role) {
   });
   router.get('/', async (req, res) => {
     const [exercises] = await pool.execute(
-      `SELECT id,name,notes,video_url AS videoUrl,revision FROM exercise_library
-       WHERE club_id=? ORDER BY name,id`, [req.auth.clubId],
+      `SELECT e.id,e.name,e.notes,e.video_url AS videoUrl,e.revision,e.coach_id AS creatorId FROM exercise_library e
+       WHERE NOT EXISTS (SELECT 1 FROM exercise_library older WHERE older.name_key=e.name_key AND older.id<e.id)
+       ORDER BY e.name,e.id`, [],
     );
     res.json({ exercises: exercises.map(exercise => ({
-      ...exercise, notes: exercise.notes || '', videoUrl: exercise.videoUrl || '', revision: Number(exercise.revision),
+      ...exercise, canEdit: exercise.creatorId === req.auth.sub || req.auth.role === 'superadmin', notes: exercise.notes || '', videoUrl: exercise.videoUrl || '', revision: Number(exercise.revision),
     })) });
   });
   async function save(req, res) {
@@ -53,27 +54,35 @@ export function createExerciseLibraryRouter(role) {
     const connection = await pool.getConnection();
     try {
       await connection.beginTransaction();
-      // Serialize shared-library writes so concurrent coaches cannot create the same name.
-      await connection.execute('SELECT id FROM clubs WHERE id=? FOR UPDATE', [req.auth.clubId]);
+      // Serialize global-library writes across all coach accounts.
+      await connection.execute("SELECT id FROM roles WHERE name='coach' FOR UPDATE");
+      let existingKey;
       if (editing) {
-        const [[existing]] = await connection.execute('SELECT revision FROM exercise_library WHERE id=? AND club_id=? FOR UPDATE', [id, req.auth.clubId]);
+        const [[existing]] = await connection.execute('SELECT revision,coach_id AS creatorId,name_key AS nameKey FROM exercise_library WHERE id=? FOR UPDATE', [id]);
         if (!existing) { await connection.rollback(); return res.status(404).json({ message: 'حرکت پیدا نشد.' }); }
+        existingKey = existing.nameKey;
+        if (existing.creatorId !== req.auth.sub && req.auth.role !== 'superadmin') {
+          await connection.rollback();
+          return res.status(403).json({ message: 'فقط سازنده حرکت می‌تواند آن را ویرایش کند.' });
+        }
         if (Number(existing.revision) !== revision) {
           await connection.rollback();
           return res.status(409).json({ message: 'حرکت تغییر کرده است. بانک را دوباره بارگذاری کنید.' });
         }
       }
-      const [[duplicate]] = await connection.execute('SELECT id FROM exercise_library WHERE club_id=? AND name_key=? AND id<>? LIMIT 1', [req.auth.clubId, nameKey, id]);
-      if (duplicate) { await connection.rollback(); return res.status(409).json({ message: 'این حرکت در بانک باشگاه وجود دارد. آن را از فهرست انتخاب کنید.' }); }
+      if (existingKey !== nameKey) {
+        const [[duplicate]] = await connection.execute('SELECT id FROM exercise_library WHERE name_key=? AND id<>? LIMIT 1', [nameKey, id]);
+        if (duplicate) { await connection.rollback(); return res.status(409).json({ message: 'این حرکت در بانک مشترک وجود دارد. آن را از فهرست انتخاب کنید.' }); }
+      }
       if (editing) {
-        await connection.execute('UPDATE exercise_library SET name=?,name_key=?,notes=?,video_url=?,revision=revision+1 WHERE id=? AND club_id=?',
-          [name, nameKey, notes, videoUrl || null, id, req.auth.clubId]);
+        await connection.execute('UPDATE exercise_library SET name=?,name_key=?,notes=?,video_url=?,revision=revision+1 WHERE id=?',
+          [name, nameKey, notes, videoUrl || null, id]);
       } else {
         await connection.execute('INSERT INTO exercise_library (id,coach_id,club_id,name,name_key,notes,video_url) VALUES (?,?,?,?,?,?,?)',
           [id, req.auth.sub, req.auth.clubId, name, nameKey, notes, videoUrl || null]);
       }
       await connection.commit();
-      res.status(editing ? 200 : 201).json({ exercise: { id, name, notes, videoUrl, revision: editing ? revision + 1 : 1 } });
+      res.status(editing ? 200 : 201).json({ exercise: { id, name, notes, videoUrl, canEdit: true, revision: editing ? revision + 1 : 1 } });
     } catch (error) { await connection.rollback(); throw error; }
     finally { connection.release(); }
   }

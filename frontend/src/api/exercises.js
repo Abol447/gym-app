@@ -4,7 +4,7 @@ import { readApiResponse } from './readApiResponse.js';
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:4000/api';
 async function request(path = '', options = {}) {
-  const response = await authenticatedFetch(API_URL + '/admin/exercises' + path, {
+  const response = await authenticatedFetch(API_URL + '/platform/exercises' + path, {
     ...options,
     headers: { Authorization: 'Bearer ' + getToken(), ...options.headers },
   });

@@ -11,7 +11,7 @@ test('video uploads accept multipart and legacy clients, reject invalid files an
   const owner = randomUUID();
   const directory = new URL('../storage/videos/', import.meta.url);
   const app = express();
-  app.use((req, res, next) => { req.auth = { sub: owner }; next(); });
+  app.use((req, res, next) => { req.auth = { sub: owner, role: req.get('x-test-role') || 'admin' }; next(); });
   app.post('/videos', parseVideoUpload, saveVideoUpload);
   app.use(errorHandler);
   const video = Buffer.from('video upload fixture');
@@ -29,8 +29,16 @@ test('video uploads accept multipart and legacy clients, reject invalid files an
     assert.equal((await request(app).post('/videos').attach('video', Buffer.alloc(0), { filename: 'empty.mp4', contentType: 'video/mp4' })).status, 400);
     const oversized = await request(app).post('/videos').attach('video', Buffer.alloc(50 * 1024 * 1024 + 1), { filename: 'large.mp4', contentType: 'video/mp4' });
     assert.equal(oversized.status, 413);
+    const coachAccepted = await request(app).post('/videos').set('x-test-role', 'coach')
+      .attach('video', Buffer.alloc(10 * 1024 * 1024), { filename: 'coach.mp4', contentType: 'video/mp4' });
+    assert.equal(coachAccepted.status, 201);
+    const coachOversized = await request(app).post('/videos').set('x-test-role', 'coach')
+      .attach('video', Buffer.alloc(10 * 1024 * 1024 + 1), { filename: 'coach.mp4', contentType: 'video/mp4' });
+    assert.equal(coachOversized.status, 413);
+    assert.match(coachOversized.body.message, /۱۰/);
+    assert.equal((await request(app).post('/videos').set('x-test-role', 'coach').set('Content-Type', 'video/mp4').send(Buffer.alloc(10 * 1024 * 1024 + 1))).status, 413);
     const files = (await readdir(directory)).filter(filename => filename.startsWith(owner + '_'));
-    assert.equal(files.length, 4);
+    assert.equal(files.length, 5);
   } finally {
     const files = await readdir(directory).catch(error => { if (error.code === 'ENOENT') return []; throw error; });
     await Promise.all(files.filter(filename => filename.startsWith(owner + '_')).map(filename => unlink(new URL(filename, directory))));

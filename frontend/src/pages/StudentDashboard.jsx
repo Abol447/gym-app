@@ -41,7 +41,7 @@ export default function StudentDashboard({ user }) {
 
   return <main className="coach-panel student-panel" dir="rtl">
     <header className="coach-header">
-      <a href="/student">باشگاه من · پنل شاگرد</a>
+      <a href="/student">مربی من · پنل شاگرد</a>
       <button type="button" onClick={logout}>خروج از حساب</button>
     </header>
     <div className="coach-content">
@@ -62,7 +62,7 @@ export default function StudentDashboard({ user }) {
         <section className="coach-card">
           <h2>مربی‌های من</h2>
           {data.coaches.length ? <div className="student-coaches">{data.coaches.map(coach =>
-            <span key={coach.id}>{coach.name}</span>)}</div> : <p>مدیر باشگاه هنوز مربی فعالی برای شما تعیین نکرده است.</p>}
+            <span key={coach.id}>{coach.name}</span>)}</div> : <p>هنوز مربی فعالی برای شما ثبت نشده است.</p>}
         </section>
         <section className="coach-card">
           <h2>برنامه‌های من</h2>
@@ -89,3 +89,4 @@ export default function StudentDashboard({ user }) {
     </div>
   </main>;
 }
+

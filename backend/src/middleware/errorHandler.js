@@ -6,7 +6,7 @@ export function notFound(req, res) {
 
 export function errorHandler(error, req, res, next) {
   if (error.type === 'entity.too.large' || error.code === 'LIMIT_FILE_SIZE') {
-    return res.status(413).json({ message: 'حجم فایل ویدئو باید حداکثر ۵۰ مگابایت باشد.' });
+    return res.status(413).json({ message: `حجم فایل ویدئو باید حداکثر ${req.auth?.role === 'coach' ? '۱۰' : '۵۰'} مگابایت باشد.` });
   }
   if (error instanceof multer.MulterError) return res.status(400).json({ message: 'فقط یک فایل ویدئو با نام فیلد video ارسال کنید.' });
   if (error.status === 400) return res.status(400).json({ message: error.message });

@@ -1,19 +1,19 @@
-.reports-page { color: #172a22; }
+.reports-page { color: #171f2a; }
 .reports-page h1 { font-size: 24px; margin: 20px 0; }
 .reports-filters { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; }
 .reports-filters label, .reports-student { display: grid; gap: 6px; margin: 0; }
-.reports-page input, .reports-page select, .reports-page button { font: inherit; border: 1px solid #c9d8ce; border-radius: 9px; background: white; padding: 9px 12px; color: #172a22; }
+.reports-page input, .reports-page select, .reports-page button { font: inherit; border: 1px solid #c9cfd8; border-radius: 9px; background: white; padding: 9px 12px; color: #171f2a; }
 .reports-page button { cursor: pointer; }
 .reports-page button:disabled { opacity: .5; cursor: default; }
-.reports-filters > button[aria-pressed="true"] { background: #e6f3d9; border-color: #709b47; color: #28582f; }
+.reports-filters > button[aria-pressed="true"] { background: #d9e3f3; border-color: #47699b; color: #283b58; }
 .reports-filters .coach-date-field { min-width: 185px; margin-bottom: 0; flex: 0 1 210px; }
 .reports-filters .persian-date-trigger { min-height: 48px; }
-.reports-applied { color: #146044; font-size: 13px; }
-.reports-note { color: #627168; font-size: 13px; line-height: 1.8; }
+.reports-applied { color: #143260; font-size: 13px; }
+.reports-note { color: #626871; font-size: 13px; line-height: 1.8; }
 .reports-error { color: #a13d3d; }
 .reports-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin: 20px 0; }
-.reports-stats > div, .reports-card { background: white; border: 1px solid #e0e6de; border-radius: 16px; padding: 18px; }
-.reports-stats span { display: block; color: #627168; font-size: 13px; }
+.reports-stats > div, .reports-card { background: white; border: 1px solid #dee1e6; border-radius: 16px; padding: 18px; }
+.reports-stats span { display: block; color: #626871; font-size: 13px; }
 .reports-stats strong { display: block; margin-top: 8px; font-size: 24px; }
 .reports-card { margin-bottom: 16px; }
 .reports-card h2 { margin: 0 0 16px; font-size: 17px; }
@@ -21,6 +21,6 @@
 .reports-card-heading h2 { margin: 0; }
 .reports-table { overflow-x: auto; margin-top: 16px; }
 .reports-table table { width: 100%; border-collapse: collapse; text-align: right; }
-.reports-table th, .reports-table td { padding: 12px; border-bottom: 1px solid #edf0ec; white-space: nowrap; }
-.reports-table th { color: #627168; font-size: 13px; }
+.reports-table th, .reports-table td { padding: 12px; border-bottom: 1px solid #eceef0; white-space: nowrap; }
+.reports-table th { color: #626871; font-size: 13px; }
 .reports-student { max-width: 320px; }

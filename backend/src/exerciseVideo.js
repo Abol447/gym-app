@@ -14,7 +14,7 @@ export async function canReadExerciseVideo(filename, auth) {
   if (filename.startsWith(auth.sub + '_')) return true;
   const videoUrl = '/api/coach/videos/' + filename;
   const [[entry]] = await pool.execute(
-    'SELECT id FROM exercise_library WHERE club_id=? AND video_url=? LIMIT 1', [auth.clubId, videoUrl],
+    'SELECT id FROM exercise_library WHERE video_url=? LIMIT 1', [videoUrl],
   );
   if (entry) return true;
   const [[programVideo]] = await pool.execute(

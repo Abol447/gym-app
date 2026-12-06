@@ -16,6 +16,8 @@ async function request(path = '', options = {}) {
 }
 
 export const getCoachDashboard = (signal) => request('', { signal });
+export const addCoachStudent = student => request('/students', { method: 'POST', body: JSON.stringify(student) });
+export const updateCoachStudent = (id, student) => request('/students/' + id, { method: 'PUT', body: JSON.stringify(student) });
 export const addProgram = (program) => request('/programs', { method: 'POST', body: JSON.stringify(program) });
 export const getProgram = (id, signal) => request('/programs/' + id, { signal });
 export const updateCoachProgram = (id, program) => request('/programs/' + id, { method: 'PUT', body: JSON.stringify(program) });

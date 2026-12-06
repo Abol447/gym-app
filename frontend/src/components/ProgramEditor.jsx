@@ -13,16 +13,17 @@ const newExercise = () => ({
   weeks: [],
 });
 
-export default function ProgramEditor({ students, busy, onSubmit, initialProgram }) {
+export default function ProgramEditor({ students, busy, onSubmit, initialProgram, editing = false }) {
+  const sourceStudentAvailable = students.some(student => student.id === initialProgram?.studentId && student.status === 'active');
   const [form, setForm] = useState(() => ({
-    studentId: initialProgram?.studentId || new URLSearchParams(window.location.search).get('studentId') || '',
+    studentId: (editing || sourceStudentAvailable ? initialProgram?.studentId : '') || new URLSearchParams(window.location.search).get('studentId') || '',
     title: initialProgram?.title || '', notes: initialProgram?.notes || '',
     validUntil: initialProgram?.validUntil ? todayInPersian(new Date(initialProgram.validUntil + 'T00:00:00Z')) : '',
     exercises: initialProgram?.exercises.length ? initialProgram.exercises.map(exercise => ({
       ...exercise, key: crypto.randomUUID(), notes: exercise.notes || '', videoUrl: exercise.videoUrl || '',
       days: exercise.days || [], weeks: exercise.weeks || [],
     })) : [newExercise()],
-    measurements: Object.fromEntries(measurementFields.map(([field]) => [field, initialProgram?.measurements?.[field] ?? ''])),
+    measurements: Object.fromEntries(measurementFields.map(([field]) => [field, (editing || sourceStudentAvailable ? initialProgram?.measurements?.[field] : null) ?? ''])),
   }));
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState('');
@@ -84,7 +85,7 @@ export default function ProgramEditor({ students, busy, onSubmit, initialProgram
   async function upload(key, file) {
     if (!file) return;
     setError('');
-    if (file.size > 50 * 1024 * 1024) { setError('حجم ویدئو باید حداکثر ۵۰ مگابایت باشد.'); return; }
+    if (file.size > 10 * 1024 * 1024) { setError('حجم ویدئو باید حداکثر ۱۰ مگابایت باشد.'); return; }
     if (!['video/mp4', 'video/webm', 'video/quicktime'].includes(file.type)) {
       setError('فایل MP4، WebM یا MOV انتخاب کنید.'); return;
     }
@@ -105,19 +106,19 @@ export default function ProgramEditor({ students, busy, onSubmit, initialProgram
       return;
     }
     setError('');
-    onSubmit({ ...form, validUntil, weekCount: weekly ? weekCount : null, revision: initialProgram?.revision,
+    onSubmit({ ...form, validUntil, weekCount: weekly ? weekCount : null, revision: editing ? initialProgram?.revision : undefined,
       measurements: Object.fromEntries(Object.entries(form.measurements).map(([field, value]) => [field, value === '' ? null : Number(value)])),
       exercises: form.exercises.map(({ key, ...exercise }) => ({ ...exercise, weeks: weekly ? exercise.weeks : [] })) });
   }}>
     <fieldset disabled={disabled}>
       <legend>مشخصات برنامه</legend>
       <div className="coach-form">
-        <label>شاگرد<select required disabled={Boolean(initialProgram)} value={form.studentId} onChange={event => setForm(current => ({
+        <label>شاگرد<select required disabled={editing} value={form.studentId} onChange={event => setForm(current => ({
           ...current, studentId: event.target.value,
           measurements: emptyMeasurements(),
         }))}>
           <option value="">انتخاب شاگرد</option>
-          {students.filter(student => student.status === 'active' || student.id === initialProgram?.studentId).map(student => <option key={student.id} value={student.id}>{student.name}</option>)}
+          {students.filter(student => student.status === 'active' || (editing && student.id === initialProgram?.studentId)).map(student => <option key={student.id} value={student.id}>{student.name}</option>)}
         </select></label>
         <label>عنوان برنامه<input required maxLength={150} minLength={2} value={form.title} onChange={event => change('title', event.target.value)} placeholder="مثلاً برنامه قدرتی ماه اول" /></label>
         <label>تعداد روز اعتبار<input type="number" inputMode="numeric" min={1} step={1} value={durationDays}
@@ -191,7 +192,7 @@ export default function ProgramEditor({ students, busy, onSubmit, initialProgram
           </select></label>
           {bankByName.has(normalizeExerciseName(exercise.name)) ? <>
             <span>این حرکت در بانک موجود است.</span>
-            {(bankByName.get(normalizeExerciseName(exercise.name)).videoUrl !== exercise.videoUrl ||
+            {bankByName.get(normalizeExerciseName(exercise.name)).canEdit && (bankByName.get(normalizeExerciseName(exercise.name)).videoUrl !== exercise.videoUrl ||
               bankByName.get(normalizeExerciseName(exercise.name)).notes !== exercise.notes) &&
               <button type="button" onClick={() => saveToBank(exercise)}>ثبت تغییرات در بانک</button>}
           </> :
@@ -227,7 +228,7 @@ export default function ProgramEditor({ students, busy, onSubmit, initialProgram
         <label>توضیحات حرکت<textarea maxLength={2000} value={exercise.notes} onChange={event => updateExercise(exercise.key, 'notes', event.target.value)} /></label>
         <div className="coach-form">
           <label>لینک ویدئو<input dir="ltr" type={exercise.videoUrl.startsWith('/api/') ? 'text' : 'url'} value={exercise.videoUrl} maxLength={2000} onChange={event => updateExercise(exercise.key, 'videoUrl', event.target.value)} placeholder="https://…" /></label>
-          <label>بارگذاری ویدئو (حداکثر ۵۰ مگابایت)<input type="file" accept="video/mp4,video/webm,video/quicktime" onChange={event => upload(exercise.key, event.target.files[0])} /></label>
+          <label>بارگذاری ویدئو (حداکثر ۱۰ مگابایت)<input type="file" accept="video/mp4,video/webm,video/quicktime" onChange={event => upload(exercise.key, event.target.files[0])} /></label>
         </div>
         {exercise.videoUrl && <p role="status">ویدئو به این حرکت پیوست شده است.</p>}
       </section>)}
@@ -237,6 +238,7 @@ export default function ProgramEditor({ students, busy, onSubmit, initialProgram
     </fieldset>
     {error && <p className="coach-feedback" role="alert">{error}</p>}
     {uploading && <p role="status">در حال بارگذاری ویدئو…</p>}
-    <button className="coach-primary" type="submit" disabled={disabled}>{busy ? 'در حال ذخیره…' : initialProgram ? 'ذخیره تغییرات برنامه' : 'ثبت و فعال‌سازی برنامه'}</button>
+    <button className="coach-primary" type="submit" disabled={disabled}>{busy ? 'در حال ذخیره…' : editing ? 'ذخیره تغییرات برنامه' : 'ثبت و فعال‌سازی برنامه'}</button>
   </form>;
 }
+

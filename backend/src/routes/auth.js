@@ -18,23 +18,23 @@ export function createAuthRouter(userRepository = { findUserByMobile }) {
   router.post('/register', async (req, res, next) => {
     const parsed = loginSchema.extend({
       name: z.string().trim().min(2).max(150),
-      clubName: z.string().trim().min(2).max(150),
+      clubName: z.string().trim().max(150).optional(),
     }).safeParse(req.body);
-    if (!parsed.success) return res.status(400).json({ message: 'نام، نام باشگاه، شماره همراه و رمز حداقل ۸ کاراکتری را بررسی کنید.' });
+    if (!parsed.success) return res.status(400).json({ message: 'نام، شماره همراه و رمز حداقل ۸ کاراکتری را بررسی کنید.' });
     let connection;
     try {
-      const { name, clubName, phone, password } = parsed.data;
+      const { name, phone, password } = parsed.data;
       const passwordHash = await bcrypt.hash(password, 12);
       connection = await pool.getConnection();
       await connection.beginTransaction();
-      const [[role]] = await connection.execute("SELECT id FROM roles WHERE name='admin'");
+      const [[role]] = await connection.execute("SELECT id FROM roles WHERE name='coach'");
       const clubId = randomUUID();
       const id = randomUUID();
-      await connection.execute('INSERT INTO clubs(id,name) VALUES (?,?)', [clubId, clubName]);
+      await connection.execute('INSERT INTO clubs(id,name) VALUES (?,?)', [clubId, name]);
       await connection.execute('INSERT INTO users(id,club_id,role_id,name,mobile,password_hash) VALUES (?,?,?,?,?,?)', [id, clubId, role.id, name, phone, passwordHash]);
-      const token = jwt.sign({ sub: id, clubId, role: 'admin' }, config.jwtSecret, { expiresIn: config.jwtExpiresIn });
+      const token = jwt.sign({ sub: id, clubId, role: 'coach' }, config.jwtSecret, { expiresIn: config.jwtExpiresIn });
       await connection.commit();
-      res.status(201).json({ token, user: { id, clubId, name, phone, role: { id: role.id, name: 'admin' } } });
+      res.status(201).json({ token, user: { id, clubId, name, phone, role: { id: role.id, name: 'coach' } } });
     } catch (error) {
       if (connection) await connection.rollback();
       if (error.code === 'ER_DUP_ENTRY') return res.status(409).json({ message: 'این شماره همراه قبلاً ثبت شده است. وارد حساب خود شوید.' });

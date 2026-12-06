@@ -38,14 +38,15 @@ export default function PlatformDashboard({ user }) {
     } catch (error) { setError(error.message); }
     finally { setBusy(false); }
   }
-  return <main className="coach-panel" dir="rtl"><header className="coach-header"><b>مدیریت کل سامانه · {user.name}</b><button type="button" onClick={() => { clearSession(); window.location.replace('/login'); }}>خروج از حساب</button></header>
-    <div className="coach-content"><h1>کاربران سامانه</h1><p>کاربران تمام باشگاه‌ها و وضعیت دسترسی آن‌ها</p>
-      <label>جست‌وجوی نام، شماره همراه یا باشگاه <input value={search} disabled={busy} onChange={event => { setSearch(event.target.value); setPage(1); }} /></label>
+  return <main className="coach-panel" dir="rtl"><header className="coach-header"><nav className="coach-header-nav"><b>مدیریت کل سامانه · {user.name}</b><a href="/platform/exercises">بانک حرکات</a></nav><button type="button" onClick={() => { clearSession(); window.location.replace('/login'); }}>خروج از حساب</button></header>
+    <div className="coach-content"><h1>کاربران سامانه</h1><p>مربی‌ها، شاگردان و وضعیت دسترسی آن‌ها</p>
+      <label>جست‌وجوی نام یا شماره همراه <input value={search} disabled={busy} onChange={event => { setSearch(event.target.value); setPage(1); }} /></label>
       {error && <p className="coach-feedback" role="alert">{error}<button type="button" onClick={() => setAttempt(value => value + 1)}>تلاش دوباره</button></p>}
       {notice && <p role="status">{notice}</p>}{loading && <p role="status">در حال دریافت کاربران…</p>}
-      {result && <section className="coach-card"><div className="coach-table"><table><thead><tr><th>نام</th><th>شماره همراه</th><th>باشگاه</th><th>نقش</th><th>وضعیت</th></tr></thead><tbody>{result.users.map(item => <tr key={item.id}><th scope="row">{item.name}</th><td dir="ltr">{item.mobile}</td><td>{item.clubName}</td><td>{roles[item.role] || item.role}</td><td>{item.role === 'superadmin' ? statuses[item.status] : <select aria-label={`وضعیت ${item.name}`} disabled={busy || loading} value={item.status} onChange={event => changeStatus(item.id, event.target.value)}>{Object.entries(statuses).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select>}</td></tr>)}</tbody></table></div>
+      {result && <section className="coach-card"><div className="coach-table"><table><thead><tr><th>نام</th><th>شماره همراه</th><th>نقش</th><th>وضعیت</th></tr></thead><tbody>{result.users.map(item => <tr key={item.id}><th scope="row">{item.name}</th><td dir="ltr">{item.mobile}</td><td>{roles[item.role] || item.role}</td><td>{item.role === 'superadmin' ? statuses[item.status] : <select aria-label={`وضعیت ${item.name}`} disabled={busy || loading} value={item.status} onChange={event => changeStatus(item.id, event.target.value)}>{Object.entries(statuses).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select>}</td></tr>)}</tbody></table></div>
         {!result.users.length && <p>کاربری پیدا نشد.</p>}
         <div className="student-pagination"><button disabled={busy || loading || page === 1} onClick={() => setPage(value => value - 1)}>قبلی</button><span>صفحه {page.toLocaleString('fa-IR')} · {result.total.toLocaleString('fa-IR')} کاربر</span><button disabled={busy || loading || page >= result.pages} onClick={() => setPage(value => value + 1)}>بعدی</button></div>
       </section>}
     </div></main>;
 }
+

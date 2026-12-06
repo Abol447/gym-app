@@ -17,7 +17,7 @@ const storage = multer.diskStorage({
 });
 const multipart = multer({
   storage,
-  limits: { fileSize: 50 * 1024 * 1024, files: 1, fields: 0, parts: 1 },
+  limits: req => ({ fileSize: (req.auth.role === 'coach' ? 10 : 50) * 1024 * 1024, files: 1, fields: 0, parts: 1 }),
   fileFilter(req, file, callback) {
     if (extensions[file.mimetype]) return callback(null, true);
     const error = new Error('فایل MP4، WebM یا MOV انتخاب کنید.');
@@ -26,10 +26,12 @@ const multipart = multer({
   },
 }).single('video');
 const legacy = raw({ type: Object.keys(extensions), limit: '50mb' });
+const coachLegacy = raw({ type: Object.keys(extensions), limit: '10mb' });
 
 // Keep raw uploads available for clients using the previous frontend build.
 export function parseVideoUpload(req, res, next) {
   if (req.is('multipart/form-data')) return multipart(req, res, next);
+  if (req.auth.role === 'coach') return coachLegacy(req, res, next);
   legacy(req, res, next);
 }
 

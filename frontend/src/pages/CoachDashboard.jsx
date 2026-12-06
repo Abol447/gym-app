@@ -5,6 +5,7 @@ import './CoachDashboard.css';
 import ProgramEditor from '../components/ProgramEditor.jsx';
 import ProgramView from '../components/ProgramView.jsx';
 import DeleteProgramModal from '../components/DeleteProgramModal.jsx';
+import CoachStudentModal from '../components/CoachStudentModal.jsx';
 
 const labels = { active: 'فعال', completed: 'تکمیل‌شده', cancelled: 'لغوشده' };
 const number = new Intl.NumberFormat('fa-IR');
@@ -15,7 +16,7 @@ function logout() {
   window.location.replace('/login');
 }
 
-export default function CoachDashboard({ user, creating, editingId }) {
+export default function CoachDashboard({ user, creating, editingId, copyId }) {
   const [data, setData] = useState(null);
   const [selectedProgram, setSelectedProgram] = useState(new URLSearchParams(window.location.search).get('program'));
   const [busy, setBusy] = useState(false);
@@ -25,6 +26,7 @@ export default function CoachDashboard({ user, creating, editingId }) {
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [deleteError, setDeleteError] = useState('');
   const [editingProgram, setEditingProgram] = useState(null);
+  const [studentEditor, setStudentEditor] = useState(null);
 
   function report(error) {
     if (error.status === 401) return logout();
@@ -33,7 +35,8 @@ export default function CoachDashboard({ user, creating, editingId }) {
 
   useEffect(() => {
     const controller = new AbortController();
-    Promise.all([getCoachDashboard(controller.signal), editingId ? getProgram(editingId, controller.signal) : Promise.resolve(null)])
+    const sourceId = editingId || copyId;
+    Promise.all([getCoachDashboard(controller.signal), sourceId ? getProgram(sourceId, controller.signal) : Promise.resolve(null)])
       .then(([dashboard, program]) => {
         if (controller.signal.aborted) return;
         setData(dashboard);
@@ -42,7 +45,7 @@ export default function CoachDashboard({ user, creating, editingId }) {
       if (!controller.signal.aborted) report(error);
     });
     return () => controller.abort();
-  }, [attempt, editingId]);
+  }, [attempt, editingId, copyId]);
   useEffect(() => {
     if (creating || busy) return;
     const timer = setInterval(() => setAttempt(value => value + 1), 60000);
@@ -100,7 +103,7 @@ export default function CoachDashboard({ user, creating, editingId }) {
 
   const programs = data?.programs ?? [];
   const students = data?.eligibleStudents ?? [];
-  const editorStudents = editingProgram && !students.some(student => student.id === editingProgram.studentId)
+  const editorStudents = editingId && editingProgram && !students.some(student => student.id === editingProgram.studentId)
     ? [...students, { id: editingProgram.studentId, name: editingProgram.studentName, mobile: editingProgram.studentMobile, status: 'active' }]
     : students;
   const stats = [
@@ -111,12 +114,12 @@ export default function CoachDashboard({ user, creating, editingId }) {
 
   return <main className="coach-panel" dir="rtl">
     <header className="coach-header">
-      <nav className="coach-header-nav"><a href="/coach">پنل مربی</a><a href="/coach/exercises">بانک حرکات</a></nav>
+      <nav className="coach-header-nav"><a href="/coach">پنل مربی</a><a href="/coach/exercises">بانک حرکات</a><a href="/coach/reports">گزارش‌ها</a></nav>
       <button type="button" onClick={logout}>خروج از حساب</button>
     </header>
     <div className="coach-content">
       <div className="coach-title">
-        <h1>{editingId ? 'ویرایش برنامه' : creating ? 'ایجاد برنامه' : `سلام، ${user.name}`}</h1>
+        <h1>{editingId ? 'ویرایش برنامه' : copyId ? 'ایجاد برنامه از روی کپی' : creating ? 'ایجاد برنامه' : `سلام، ${user.name}`}</h1>
         {creating
           ? <a href="/coach">بازگشت به داشبورد</a>
           : <a className="coach-primary" href="/coach/programs/new">ایجاد برنامه</a>}
@@ -129,20 +132,20 @@ export default function CoachDashboard({ user, creating, editingId }) {
           {stats.map(([label, count]) => <div key={label}><dt>{label}</dt><dd>{number.format(count)}</dd></div>)}
         </dl>}
         {!creating && <section className="coach-card">
-          <h2>شاگردان من</h2>
-          {!students.length && <p>مدیر باشگاه می‌تواند از بخش مدیریت مربی‌ها، شاگرد به شما اضافه کند.</p>}
+          <div className="coach-title"><h2>شاگردان من</h2><button className="coach-primary" type="button" onClick={() => setStudentEditor({})}>افزودن شاگرد</button></div>
+          {!students.length && <p>اولین شاگرد خود را اضافه کنید.</p>}
           <div className="coach-student-list">{students.map(student => <article key={student.id}>
             <div><strong>{student.name}</strong><p><bdi>{student.mobile}</bdi></p></div>
-            {student.status === 'active'
+            <div className="coach-actions"><button type="button" onClick={() => setStudentEditor({ student })}>ویرایش شاگرد</button>{student.status === 'active'
               ? <a className="coach-primary" href={'/coach/programs/new?studentId=' + student.id}>افزودن برنامه</a>
-              : <span>شاگرد غیرفعال</span>}
+              : <span>شاگرد غیرفعال</span>}</div>
           </article>)}</div>
         </section>}
         {!creating && selectedProgram && <ProgramView id={selectedProgram} onClose={() => setSelectedProgram(null)} />}
         {creating && <section className="coach-card" aria-label="فرم ایجاد برنامه">
           {editingId || students.some(student => student.status === 'active')
-            ? <ProgramEditor key={editingId || 'new'} students={editorStudents} initialProgram={editingProgram} busy={busy} onSubmit={submit} />
-            : <p>مدیر باشگاه باید ابتدا یک شاگرد فعال به شما اضافه کند.</p>}
+            ? <ProgramEditor key={editingId || copyId || 'new'} students={editorStudents} initialProgram={editingProgram} editing={Boolean(editingId)} busy={busy} onSubmit={submit} />
+            : <p>ابتدا از داشبورد یک شاگرد فعال اضافه کنید.</p>}
         </section>}
         {!creating && <section className="coach-card">
           <h2>برنامه‌های شاگردان من</h2>
@@ -158,6 +161,7 @@ export default function CoachDashboard({ user, creating, editingId }) {
                 <td><div className="coach-program-actions">
                   <button type="button" disabled={busy} onClick={() => setSelectedProgram(program.id)}>مشاهده</button>
                   <a className="coach-program-edit" href={'/coach/programs/' + program.id + '/edit'}>ویرایش</a>
+                  <a className="coach-program-edit" href={'/coach/programs/new?copy=' + encodeURIComponent(program.id)}>کپی برنامه</a>
                   {program.status === 'cancelled' && <button className="coach-primary" type="button" disabled={busy}
                     onClick={() => changeStatus(program.id, 'active')}>فعال‌سازی</button>}
                   <button className="program-delete-button" type="button" disabled={busy} onClick={() => { setDeleteError(''); setDeleteTarget(program); }}>حذف برنامه</button>
@@ -169,5 +173,6 @@ export default function CoachDashboard({ user, creating, editingId }) {
     </div>
     {deleteTarget && <DeleteProgramModal program={deleteTarget} busy={busy} error={deleteError}
       onCancel={() => setDeleteTarget(null)} onConfirm={() => removeProgram(deleteTarget)} />}
+    {studentEditor && <CoachStudentModal student={studentEditor.student} onClose={() => setStudentEditor(null)} onSaved={() => { setStudentEditor(null); setAttempt(value => value + 1); }} />}
   </main>;
 }

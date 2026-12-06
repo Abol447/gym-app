@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import bcrypt from 'bcryptjs';
 import { config } from '../config.js';
 import { pool } from './pool.js';
+import { migrateToCoachAccounts } from './coachMigration.js';
 
 const schemaStatements = [
   `CREATE TABLE IF NOT EXISTS clubs (
@@ -152,6 +153,7 @@ export async function initializeDatabase() {
   await pool.execute('INSERT IGNORE INTO roles (id, name) VALUES (?, ?)', [2, 'coach']);
   await pool.execute('INSERT IGNORE INTO roles (id, name) VALUES (?, ?)', [3, 'student']);
   await pool.execute("INSERT IGNORE INTO roles (name) VALUES ('superadmin')");
+  await migrateToCoachAccounts(pool);
 
   const [existingUsers] = await pool.execute('SELECT id FROM users WHERE mobile = ? LIMIT 1', [config.demoPhone]);
   if (existingUsers.length) return;
@@ -159,13 +161,13 @@ export async function initializeDatabase() {
   const clubId = randomUUID();
   await pool.execute('INSERT INTO clubs (id, name, address) VALUES (?, ?, ?)', [
     clubId,
-    'باشگاه نمونه',
+    'حساب مربی نمونه',
     'تهران',
   ]);
   const passwordHash = await bcrypt.hash(config.demoPassword, 12);
   await pool.execute(
     `INSERT INTO users (id, club_id, role_id, name, mobile, password_hash, status)
      VALUES (?, ?, ?, ?, ?, ?, 'active')`,
-    [randomUUID(), clubId, 1, 'مدیر باشگاه', config.demoPhone, passwordHash],
+    [randomUUID(), clubId, 2, 'مربی نمونه', config.demoPhone, passwordHash],
   );
 }
