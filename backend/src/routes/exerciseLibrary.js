@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
-import { Router, raw } from 'express';
+import { Router } from 'express';
 import { z } from 'zod';
-import { mkdir, writeFile } from 'node:fs/promises';
+import { parseVideoUpload, saveVideoUpload } from '../middleware/videoUpload.js';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import { pool } from '../database/pool.js';
@@ -79,15 +79,7 @@ export function createExerciseLibraryRouter(role) {
   }
   router.post('/', save);
   router.put('/:id', save);
-  router.post('/videos', raw({ type: ['video/mp4', 'video/webm', 'video/quicktime'], limit: '50mb' }), async (req, res) => {
-    const extensions = { 'video/mp4': 'mp4', 'video/webm': 'webm', 'video/quicktime': 'mov' };
-    const extension = extensions[req.get('Content-Type')];
-    if (!extension || !Buffer.isBuffer(req.body) || !req.body.length) return res.status(400).json({ message: 'فایل MP4، WebM یا MOV انتخاب کنید.' });
-    const filename = req.auth.sub + '_' + randomUUID() + '.' + extension;
-    await mkdir(directory, { recursive: true });
-    await writeFile(path.join(directory, filename), req.body, { flag: 'wx' });
-    res.status(201).json({ videoUrl: '/api/coach/videos/' + filename });
-  });
+  router.post('/videos', parseVideoUpload, saveVideoUpload);
   router.get('/videos/:filename', async (req, res) => {
     if (!await canReadExerciseVideo(req.params.filename, req.auth)) return res.status(404).json({ message: 'ویدئو پیدا نشد.' });
     res.sendFile(path.join(directory, req.params.filename));

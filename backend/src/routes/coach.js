@@ -3,8 +3,7 @@ import { Router } from 'express';
 import { z } from 'zod';
 import { pool } from '../database/pool.js';
 import { authenticate } from '../middleware/authenticate.js';
-import { raw } from 'express';
-import { mkdir, writeFile } from 'node:fs/promises';
+import { parseVideoUpload, saveVideoUpload } from '../middleware/videoUpload.js';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import { measurementSchema, measurementColumns, insertMeasurements } from '../measurements.js';
@@ -201,17 +200,7 @@ router.delete('/programs/:id', async (req, res) => {
   res.json({ message: 'برنامه حذف شد.' });
 });
 
-router.post('/videos', raw({ type: ['video/mp4', 'video/webm', 'video/quicktime'], limit: '50mb' }), async (req, res) => {
-  const extensions = { 'video/mp4': 'mp4', 'video/webm': 'webm', 'video/quicktime': 'mov' };
-  const extension = extensions[req.get('Content-Type')];
-  if (!extension || !Buffer.isBuffer(req.body) || !req.body.length) {
-    return res.status(400).json({ message: 'فایل MP4، WebM یا MOV انتخاب کنید.' });
-  }
-  const filename = req.auth.sub + '_' + randomUUID() + '.' + extension;
-  await mkdir(videoDirectory, { recursive: true });
-  await writeFile(path.join(videoDirectory, filename), req.body, { flag: 'wx' });
-  res.status(201).json({ videoUrl: '/api/coach/videos/' + filename });
-});
+router.post('/videos', parseVideoUpload, saveVideoUpload);
 
 router.get('/videos/:filename', async (req, res) => {
   const filename = req.params.filename;

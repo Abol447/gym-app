@@ -2,6 +2,7 @@ import React, { useEffect } from 'react';
 import LandingPage from './pages/LandingPage.jsx';
 import LoginPage from './pages/LoginPage.jsx';
 import RegisterPage from './pages/RegisterPage.jsx';
+import PlatformDashboard from './pages/PlatformDashboard.jsx';
 import AdminDashboard from './pages/AdminDashboard.jsx';
 import MembersPage from './pages/MembersPage.jsx';
 import CoachesPage from './pages/CoachesPage.jsx';
@@ -39,6 +40,9 @@ export default function MainApp() {
     return null;
   }
   const isCoach = Boolean(token && user?.role?.name === 'coach');
+  const isPlatformAdmin = Boolean(token && user?.role?.name === 'superadmin');
+  if (isPlatformAdmin) return <PlatformDashboard user={user} />;
+  if (path === '/platform') { window.location.replace('/login'); return null; }
   const isStudent = Boolean(token && user?.role?.name === 'student');
   if (path === '/student') {
     if (isStudent) return <StudentDashboard user={user} />;

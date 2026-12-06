@@ -16,7 +16,7 @@ export default function LoginPage() {
       const data = await login(form);
       saveSession(data.token, data.user);
       setStatus({ loading: false, error: '', success: `خوش آمدید، ${data.user.name}` });
-      const destination = data.user.role?.name === 'admin'
+      const destination = data.user.role?.name === 'superadmin' ? '/platform' : data.user.role?.name === 'admin'
         ? '/admin'
         : data.user.role?.name === 'coach'
           ? '/coach'

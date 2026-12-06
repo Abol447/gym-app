@@ -1,5 +1,6 @@
 import { authenticatedFetch } from '../utils/authStorage.js';
 import { getToken } from '../utils/authStorage.js';
+import { readApiResponse } from './readApiResponse.js';
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:4000/api';
 
@@ -11,13 +12,7 @@ async function request(path = '', options = {}) {
       ...(options.body && { 'Content-Type': 'application/json' }),
     },
   });
-  const data = await response.json();
-  if (!response.ok) {
-    const error = new Error(data.message || 'ارتباط با سرور برقرار نشد.');
-    error.status = response.status;
-    throw error;
-  }
-  return data;
+  return readApiResponse(response);
 }
 
 export const getCoachDashboard = (signal) => request('', { signal });
@@ -29,11 +24,12 @@ export const getExerciseLibrary = signal => request('/exercises', { signal });
 export const addLibraryExercise = exercise => request('/exercises', { method: 'POST', body: JSON.stringify(exercise) });
 export const updateLibraryExercise = (id, exercise) => request('/exercises/' + id, { method: 'PUT', body: JSON.stringify(exercise) });
 export async function uploadVideo(file) {
+  const body = new FormData();
+  body.append('video', file);
   const response = await authenticatedFetch(API_URL + '/coach/videos', {
-    method: 'POST', headers: { Authorization: 'Bearer ' + getToken(), 'Content-Type': file.type }, body: file,
+    method: 'POST', headers: { Authorization: 'Bearer ' + getToken() }, body,
   });
-  const data = await response.json();
-  if (!response.ok) throw new Error(data.message || 'بارگذاری ویدئو ناموفق بود.');
+  const data = await readApiResponse(response);
   return data.videoUrl;
 }
 

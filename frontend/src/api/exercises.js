@@ -1,5 +1,6 @@
 import { authenticatedFetch } from '../utils/authStorage.js';
 import { getToken } from '../utils/authStorage.js';
+import { readApiResponse } from './readApiResponse.js';
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:4000/api';
 async function request(path = '', options = {}) {
@@ -7,12 +8,14 @@ async function request(path = '', options = {}) {
     ...options,
     headers: { Authorization: 'Bearer ' + getToken(), ...options.headers },
   });
-  const data = await response.json();
-  if (!response.ok) throw new Error(data.message || 'ارتباط با بانک حرکات برقرار نشد.');
-  return data;
+  return readApiResponse(response);
 }
 const jsonOptions = (method, exercise) => ({ method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(exercise) });
 export const getExerciseLibrary = signal => request('', { signal });
 export const addLibraryExercise = exercise => request('', jsonOptions('POST', exercise));
 export const updateLibraryExercise = (id, exercise) => request('/' + id, jsonOptions('PUT', exercise));
-export const uploadVideo = async file => (await request('/videos', { method: 'POST', headers: { 'Content-Type': file.type }, body: file })).videoUrl;
+export async function uploadVideo(file) {
+  const body = new FormData();
+  body.append('video', file);
+  return (await request('/videos', { method: 'POST', body })).videoUrl;
+}

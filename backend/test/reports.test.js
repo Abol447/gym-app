@@ -6,12 +6,15 @@ import { createApp } from '../src/app.js';
 import { config } from '../src/config.js';
 import { pool } from '../src/database/pool.js';
 
-const token = role => jwt.sign({ role, clubId: 'club-one' }, config.jwtSecret);
+const token = role => jwt.sign({ role, sub: role + '-user', clubId: 'club-one' }, config.jwtSecret);
 
 test('reports enforce admin access, validate dates and scope queries to the club', async () => {
   const original = pool.execute;
   const queries = [];
-  pool.execute = async (sql, params) => { queries.push({ sql, params }); return [[]]; };
+  pool.execute = async (sql, params) => {
+    if (sql.includes('u.status,r.name AS role')) return [[{ status: 'active', role: params[0].replace('-user', '') }]];
+    queries.push({ sql, params }); return [[]];
+  };
   try {
     const app = createApp();
     assert.equal((await request(app).get('/api/admin/reports')).status, 401);

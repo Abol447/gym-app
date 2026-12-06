@@ -151,6 +151,7 @@ export async function initializeDatabase() {
   await pool.execute('INSERT IGNORE INTO roles (id, name) VALUES (?, ?)', [1, 'admin']);
   await pool.execute('INSERT IGNORE INTO roles (id, name) VALUES (?, ?)', [2, 'coach']);
   await pool.execute('INSERT IGNORE INTO roles (id, name) VALUES (?, ?)', [3, 'student']);
+  await pool.execute("INSERT IGNORE INTO roles (name) VALUES ('superadmin')");
 
   const [existingUsers] = await pool.execute('SELECT id FROM users WHERE mobile = ? LIMIT 1', [config.demoPhone]);
   if (existingUsers.length) return;
