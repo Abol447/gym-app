@@ -1,3 +1,4 @@
+import SuccessToast from '../components/SuccessToast.jsx';
 import React, { useEffect, useState } from 'react';
 import * as coachApi from '../api/coach.js';
 import * as adminApi from '../api/exercises.js';
@@ -71,7 +72,7 @@ export default function ExerciseLibraryPage({ user, admin = false }) {
       <div className="coach-title"><h1>بانک مشترک حرکات</h1><a href={admin ? '/platform' : '/coach'}>بازگشت به داشبورد</a></div>
       {error && <p className="coach-feedback" role="alert">{error}
         <button type="button" disabled={busy} onClick={() => { setError(''); setAttempt(value => value + 1); }}>بارگذاری بانک</button></p>}
-      {notice && <p role="status">{notice}</p>}
+      {notice && <SuccessToast key={notice}>{notice}</SuccessToast>}
       <section className="coach-card">
         <h2>{editing ? 'ویرایش حرکت' : 'افزودن حرکت به بانک'}</h2>
         <form className="program-editor" onSubmit={submit}>

@@ -1,3 +1,4 @@
+import SuccessToast from '../components/SuccessToast.jsx';
 import React, { useEffect, useState } from 'react';
 import AdminLayout from '../layouts/AdminLayout.jsx';
 import AdminHeader from '../components/admin/AdminHeader.jsx';
@@ -71,7 +72,7 @@ export default function AdminProgramsPage() {
           {Object.entries(statuses).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
         </select>
       </div>
-      {notice && <p role="status">{notice}</p>}
+      {notice && <SuccessToast key={notice}>{notice}</SuccessToast>}
       {error && <p className="members-error" role="alert">{error} <button type="button" onClick={() => setAttempt(value => value + 1)}>تلاش دوباره</button></p>}
       {loading ? <p role="status">در حال دریافت برنامه‌ها…</p> : !error && <>
         <p>{result?.pagination.total || 0} برنامه</p>

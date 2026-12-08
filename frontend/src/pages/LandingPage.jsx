@@ -36,7 +36,7 @@ export default function LandingPage() {
     };
   }, []);
   return <div className="public-home" dir="rtl" ref={page}>
-    <header className="public-nav"><a className="public-logo" href="/"><span>G</span>مربی من</a><nav aria-label="ناوبری اصلی"><a href="#features">امکانات</a><a href="#panels">پنل‌ها</a><a href="#start">شروع همکاری</a></nav><div><a href="/login">ورود</a><a className="public-button" href="/register">ثبت‌نام مربی ←</a></div></header>
+    <header className="public-nav"><a className="public-logo" href="/"><img className="gym-logo" src="/gym-logo.png" alt="" />مربی من</a><nav aria-label="ناوبری اصلی"><a href="#features">امکانات</a><a href="#panels">پنل‌ها</a><a href="#start">شروع همکاری</a></nav><div><a href="/login">ورود</a><a className="public-button" href="/register">ثبت‌نام مربی ←</a></div></header>
     <main>
       <section className="public-hero">
         <div className="public-hero-copy"><p className="public-eyebrow">برای مربی‌هایی که همراه شاگردند</p><h1>تمرین را بسازید.<br /><span>پیشرفت را همراهی کنید.</span></h1><p className="public-lead">یک فضای مشترک برای مربی و شاگرد. از نوشتن برنامه تمرینی تا نگهداری اطلاعات هر دوره، همه‌چیز منظم و در دسترس.</p><div className="public-hero-actions"><a className="public-button" href="/register">پنل مربی خود را بسازید ←</a><a href="#features">آشنایی با امکانات ↓</a></div><p className="public-note">در مرحله دسترسی اولیه، همراه مربی‌های آشنا شروع می‌کنیم.</p></div>
@@ -46,7 +46,7 @@ export default function LandingPage() {
       <section className="public-panels" id="panels"><div><p className="public-eyebrow">مربی و شاگرد، در ارتباط</p><h2>هر کس، فضای خودش.</h2><p>مربی شاگردها را مدیریت و برنامه را آماده می‌کند. شاگرد تمرین‌ها و روند تغییرات بدنش را می‌بیند.</p><a href="/register">ساخت حساب مربی ←</a></div><div className="public-role-list"><article><h3>مربی</h3><p>نوشتن و ویرایش برنامه، انتخاب روز و هفته، ثبت اندازه‌ها و پیوست ویدئوی حرکات.</p></article><article><h3>شاگرد</h3><p>دسترسی به برنامه شخصی، انتخاب هفته و مشاهده جزئیات و ویدئوی هر حرکت.</p></article></div></section>
       <section className="public-start" id="start"><div><p className="public-eyebrow">از اولین شاگرد شروع کنید</p><h2>اولین برنامه را همین‌جا بنویسید.</h2><p>حساب مربی بسازید، شاگرد اضافه کنید و برنامه تمرینی را آماده کنید.</p></div><a className="public-button" href="/register">ثبت‌نام مربی ←</a></section>
       <section className="public-faq"><h2>پیش از شروع</h2><details><summary>ثبت‌نام برای چه کسی است؟</summary><p>مربی ثبت‌نام می‌کند و پنل اختصاصی می‌گیرد. شاگردها از داخل پنل مربی اضافه می‌شوند.</p></details><details><summary>آیا می‌توان برنامه هفتگی نوشت؟</summary><p>بله. روزهای هر حرکت را انتخاب می‌کنید و در صورت نیاز، برنامه را برای هفته‌های مختلف دوره تنظیم می‌کنید.</p></details><details><summary>چطور شاگرد ویدئوی حرکت را می‌بیند؟</summary><p>مربی ویدئو را به حرکت پیوست می‌کند. شاگرد از داخل برنامه با انتخاب مشاهده ویدئو به آن دسترسی دارد.</p></details></section>
-    </main><footer className="public-footer"><a className="public-logo" href="/"><span>G</span>مربی من</a><p>مدیریت شاگردان و برنامه‌نویسی تمرین</p><a href="/login">ورود به پنل ←</a></footer>
+    </main><footer className="public-footer"><a className="public-logo" href="/"><img className="gym-logo" src="/gym-logo.png" alt="" />مربی من</a><p>مدیریت شاگردان و برنامه‌نویسی تمرین</p><a href="/login">ورود به پنل ←</a></footer>
   </div>;
 }
 

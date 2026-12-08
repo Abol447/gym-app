@@ -58,7 +58,52 @@ router.get('/', async (req, res) => {
      ORDER BY u.name, u.id`,
     [sub, clubId],
   );
-  res.json({ programs, eligibleStudents });
+  const [extensionRequests] = await pool.execute(
+    `SELECT p.id AS programId, u.name AS studentName, d.title, er.requested_at AS requestedAt
+     FROM program_extension_requests er JOIN programs p ON p.id=er.program_id
+     JOIN users u ON u.id=p.student_id JOIN users coach ON coach.id=p.coach_id
+     LEFT JOIN program_details d ON d.program_id=p.id
+     WHERE p.coach_id=? AND coach.club_id=? AND u.club_id=? AND er.status='pending'
+     ORDER BY er.requested_at, p.id`, [sub, clubId, clubId],
+  );
+  res.json({ programs, eligibleStudents, extensionRequests });
+});
+
+router.post('/programs/:id/extension', async (req, res) => {
+  const id = z.uuid().safeParse(req.params.id);
+  const decision = z.discriminatedUnion('action', [
+    z.object({ action: z.literal('approve'), days: z.number().int().min(1).max(3650) }),
+    z.object({ action: z.literal('reject') }),
+  ]).safeParse(req.body);
+  if (!id.success || !decision.success) return res.status(400).json({ message: 'پاسخ درخواست یا تعداد روز معتبر نیست.' });
+  const connection = await pool.getConnection();
+  try {
+    await connection.beginTransaction();
+    const [[program]] = await connection.execute(
+      `SELECT ${programStatusExpression()} AS status FROM programs p
+       JOIN users student ON student.id=p.student_id JOIN users coach ON coach.id=p.coach_id
+       WHERE p.id=? AND p.coach_id=? AND student.club_id=? AND coach.club_id=? FOR UPDATE`,
+      [id.data, req.auth.sub, req.auth.clubId, req.auth.clubId],
+    );
+    const [[request]] = await connection.execute('SELECT status FROM program_extension_requests WHERE program_id=? FOR UPDATE', [id.data]);
+    if (!program || request?.status !== 'pending') {
+      await connection.rollback();
+      return res.status(404).json({ message: 'درخواست در انتظار بررسی پیدا نشد.' });
+    }
+    if (decision.data.action === 'approve') {
+      if (program.status !== 'completed') {
+        await connection.rollback();
+        return res.status(409).json({ message: 'وضعیت برنامه تغییر کرده است. صفحه را دوباره بارگذاری کنید.' });
+      }
+      await connection.execute("UPDATE programs SET valid_until=DATE_ADD(?, INTERVAL ? DAY),status='active',started_at=CURRENT_TIMESTAMP WHERE id=?", [todayInTehran(), decision.data.days - 1, id.data]);
+      await connection.execute('UPDATE program_details SET revision=revision+1 WHERE program_id=?', [id.data]);
+    }
+    await connection.execute('UPDATE program_extension_requests SET status=?,responded_at=CURRENT_TIMESTAMP,days=? WHERE program_id=?',
+      [decision.data.action === 'approve' ? 'approved' : 'rejected', decision.data.days ?? null, id.data]);
+    await connection.commit();
+    res.json({ message: decision.data.action === 'approve' ? 'برنامه تمدید شد.' : 'درخواست رد شد.' });
+  } catch (error) { await connection.rollback(); throw error; }
+  finally { connection.release(); }
 });
 
 const programSchema = z.object({

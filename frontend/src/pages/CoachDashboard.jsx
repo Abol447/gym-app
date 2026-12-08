@@ -1,5 +1,6 @@
+import SuccessToast from '../components/SuccessToast.jsx';
 import React, { useEffect, useState } from 'react';
-import { addProgram, getProgram, updateCoachProgram, getCoachDashboard, setProgramStatus, deleteCoachProgram } from '../api/coach.js';
+import { addProgram, getProgram, updateCoachProgram, getCoachDashboard, setProgramStatus, deleteCoachProgram, respondToExtension } from '../api/coach.js';
 import { clearSession } from '../utils/authStorage.js';
 import './CoachDashboard.css';
 import ProgramEditor from '../components/ProgramEditor.jsx';
@@ -10,6 +11,9 @@ import CoachStudentModal from '../components/CoachStudentModal.jsx';
 const labels = { active: 'فعال', completed: 'تکمیل‌شده', cancelled: 'لغوشده' };
 const number = new Intl.NumberFormat('fa-IR');
 const date = new Intl.DateTimeFormat('fa-IR', { timeZone: 'Asia/Tehran' });
+const normalizeSearch = value => String(value ?? '').normalize('NFKC')
+  .replace(/[۰-۹٠-٩]/g, digit => String(digit.charCodeAt(0) % 16))
+  .replace(/ي/g, 'ی').replace(/ك/g, 'ک').replace(/[\s\u200c]+/g, ' ').trim().toLowerCase();
 
 function logout() {
   clearSession();
@@ -27,6 +31,9 @@ export default function CoachDashboard({ user, creating, editingId, copyId }) {
   const [deleteError, setDeleteError] = useState('');
   const [editingProgram, setEditingProgram] = useState(null);
   const [studentEditor, setStudentEditor] = useState(null);
+  const [studentSearch, setStudentSearch] = useState('');
+  const [studentStatus, setStudentStatus] = useState('');
+  const [extensionDays, setExtensionDays] = useState({});
 
   function report(error) {
     if (error.status === 401) return logout();
@@ -101,8 +108,30 @@ export default function CoachDashboard({ user, creating, editingId, copyId }) {
     finally { setBusy(false); }
   }
 
+  async function respond(programId, action) {
+    const days = Number(extensionDays[programId]);
+    if (action === 'approve' && (!Number.isInteger(days) || days < 1 || days > 3650)) {
+      setError('تعداد روز تمدید باید بین ۱ تا ۳۶۵۰ باشد.');
+      return;
+    }
+    setBusy(true);
+    setError('');
+    try {
+      const result = await respondToExtension(programId, action === 'approve' ? { action, days } : { action });
+      setNotice(result.message);
+      setAttempt(value => value + 1);
+    } catch (error) { report(error); }
+    finally { setBusy(false); }
+  }
+
+
   const programs = data?.programs ?? [];
   const students = data?.eligibleStudents ?? [];
+  const search = normalizeSearch(studentSearch);
+  const filteredStudents = students.filter(student =>
+    (!studentStatus || student.status === studentStatus) &&
+    (!search || normalizeSearch(student.name).includes(search) || normalizeSearch(student.mobile).includes(search)),
+  );
   const editorStudents = editingId && editingProgram && !students.some(student => student.id === editingProgram.studentId)
     ? [...students, { id: editingProgram.studentId, name: editingProgram.studentName, mobile: editingProgram.studentMobile, status: 'active' }]
     : students;
@@ -125,16 +154,32 @@ export default function CoachDashboard({ user, creating, editingId, copyId }) {
           : <a className="coach-primary" href="/coach/programs/new">ایجاد برنامه</a>}
       </div>
       {error && <div className="coach-feedback" role="alert">{error} <button type="button" onClick={() => { setError(''); setAttempt((value) => value + 1); }} disabled={busy}>بارگذاری دوباره</button></div>}
-      {notice && <p role="status">{notice}</p>}
+      {notice && <SuccessToast key={notice}>{notice}</SuccessToast>}
       {!data && !error && <p role="status">در حال بارگذاری پنل…</p>}
       {data && <>
         {!creating && <dl className="coach-stats">
           {stats.map(([label, count]) => <div key={label}><dt>{label}</dt><dd>{number.format(count)}</dd></div>)}
         </dl>}
+        {!creating && data.extensionRequests?.length > 0 && <section className="coach-card">
+          <h2>درخواست‌های تمدید</h2>
+          <div className="coach-student-list">{data.extensionRequests.map(request => <article key={request.programId}>
+            <div><strong>{request.studentName}</strong><p>{request.title || 'برنامه بدون عنوان'}</p></div>
+            <div className="coach-actions"><label>تعداد روز <input type="number" min="1" max="3650" inputMode="numeric" value={extensionDays[request.programId] ?? ''} onChange={event => setExtensionDays(current => ({ ...current, [request.programId]: event.target.value }))} style={{ width: 90 }} /></label>
+              <button className="coach-primary" disabled={busy} type="button" onClick={() => respond(request.programId, 'approve')}>تأیید و تمدید</button>
+              <button disabled={busy} type="button" onClick={() => respond(request.programId, 'reject')}>رد درخواست</button></div>
+          </article>)}</div>
+        </section>}
         {!creating && <section className="coach-card">
           <div className="coach-title"><h2>شاگردان من</h2><button className="coach-primary" type="button" onClick={() => setStudentEditor({})}>افزودن شاگرد</button></div>
           {!students.length && <p>اولین شاگرد خود را اضافه کنید.</p>}
-          <div className="coach-student-list">{students.map(student => <article key={student.id}>
+          {students.length > 0 && <div className="coach-student-filters">
+            <label>جست‌وجوی شاگرد<input type="search" value={studentSearch} onChange={event => setStudentSearch(event.target.value)} placeholder="نام یا شماره همراه" /></label>
+            <label>وضعیت<select value={studentStatus} onChange={event => setStudentStatus(event.target.value)}>
+              <option value="">همه وضعیت‌ها</option><option value="active">فعال</option><option value="inactive">غیرفعال</option><option value="blocked">مسدود</option>
+            </select></label>
+          </div>}
+          {students.length > 0 && !filteredStudents.length && <p role="status">شاگردی با این مشخصات پیدا نشد.</p>}
+          <div className="coach-student-list">{filteredStudents.map(student => <article key={student.id}>
             <div><strong>{student.name}</strong><p><bdi>{student.mobile}</bdi></p></div>
             <div className="coach-actions"><button type="button" onClick={() => setStudentEditor({ student })}>ویرایش شاگرد</button>{student.status === 'active'
               ? <a className="coach-primary" href={'/coach/programs/new?studentId=' + student.id}>افزودن برنامه</a>

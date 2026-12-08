@@ -66,6 +66,8 @@ export default function ProgramView({ id, onClose, admin = false, student = fals
     return () => clearInterval(timer);
   }, []);
   const hasWeeks = Boolean(program?.weekCount);
+  const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Tehran', year: 'numeric', month: '2-digit', day: '2-digit' }).format(now);
+  const expired = student && program?.validUntil && program.validUntil < today;
   const currentWeek = getProgramWeek(program?.startedAt || program?.createdAt, program?.weekCount, now);
   const selectedWeek = hasWeeks ? (week === 'auto' ? String(currentWeek?.selectedWeek || 1) : week) : '';
   const visibleExercises = (program?.exercises || []).filter(exercise =>
@@ -75,7 +77,8 @@ export default function ProgramView({ id, onClose, admin = false, student = fals
     <div className="coach-title"><h2>{program?.title || 'جزئیات برنامه'}</h2><button type="button" onClick={onClose}>بستن جزئیات</button></div>
     {error && <p role="alert">{error}</p>}
     {!program && !error && <p role="status">در حال دریافت برنامه…</p>}
-    {program && <>
+    {expired && <p role="status">اعتبار برنامه به پایان رسیده است. برای دسترسی دوباره درخواست تمدید بفرستید.</p>}
+    {program && !expired && <>
       <details className="previous-measurements" key={id}>
         <summary>اطلاعات برنامه و مشخصات بدنی</summary>
         <p>شاگرد {program.studentName}</p>
@@ -150,6 +153,6 @@ export default function ProgramView({ id, onClose, admin = false, student = fals
         </tr>)}</tbody>
       </table></div>}
     </>}
-    {video && <VideoModal video={video} onClose={() => setVideo(null)} />}
+    {video && !expired && <VideoModal video={video} onClose={() => setVideo(null)} />}
   </section>;
 }

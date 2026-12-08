@@ -22,6 +22,7 @@ export const addProgram = (program) => request('/programs', { method: 'POST', bo
 export const getProgram = (id, signal) => request('/programs/' + id, { signal });
 export const updateCoachProgram = (id, program) => request('/programs/' + id, { method: 'PUT', body: JSON.stringify(program) });
 export const deleteCoachProgram = id => request('/programs/' + id, { method: 'DELETE' });
+export const respondToExtension = (id, decision) => request('/programs/' + id + '/extension', { method: 'POST', body: JSON.stringify(decision) });
 export const getExerciseLibrary = signal => request('/exercises', { signal });
 export const addLibraryExercise = exercise => request('/exercises', { method: 'POST', body: JSON.stringify(exercise) });
 export const updateLibraryExercise = (id, exercise) => request('/exercises/' + id, { method: 'PUT', body: JSON.stringify(exercise) });

@@ -1,26 +1,96 @@
 import { Router } from 'express';
-import { randomUUID } from 'node:crypto';
+import { createHash, randomBytes, randomUUID } from 'node:crypto';
+import { sendSms } from '../services/sms.js';
 import { pool } from '../database/pool.js';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import { z } from 'zod';
 import { config } from '../config.js';
 import { findUserByMobile } from '../repositories/userRepository.js';
+import { authenticate } from '../middleware/authenticate.js';
 
+const pin = z.string().regex(/^[0-9]{4}$/);
 const loginSchema = z.object({
   phone: z.string().trim().regex(/^09\d{9}$/, 'شماره همراه باید ۱۱ رقم و با 09 شروع شود.'),
-  password: z.string().min(8, 'رمز عبور باید حداقل ۸ کاراکتر باشد.').max(72),
+  password: z.string().min(4).max(72),
 });
 
 export function createAuthRouter(userRepository = { findUserByMobile }) {
   const router = Router();
 
+  async function resetPassword(req, res, confirm) {
+    const schema = confirm ? loginSchema.extend({ password: pin, code: z.string().regex(/^[a-zA-Z0-9]{24}$/) }) : loginSchema.pick({ phone: true });
+    const parsed = schema.safeParse(req.body);
+    if (!parsed.success) return res.status(400).json({ message: 'شماره همراه، کد و رمز جدید را بررسی کنید.' });
+    const connection = await pool.getConnection();
+    try {
+      await connection.beginTransaction();
+      const [[user]] = await connection.execute(
+        `SELECT u.id,u.password_hash AS passwordHash FROM users u JOIN roles r ON r.id=u.role_id
+         WHERE u.mobile=? AND u.status='active' AND r.name IN ('coach','student') FOR UPDATE`, [parsed.data.phone],
+      );
+      if (user) {
+        const code = confirm ? parsed.data.code : randomBytes(12).toString('hex');
+        const hash = createHash('sha256').update(code).update(user.passwordHash).digest('hex');
+        if (confirm) {
+          const [result] = await connection.execute(
+            'DELETE FROM password_resets WHERE user_id=? AND token_hash=? AND expires_at>UTC_TIMESTAMP()', [user.id, hash],
+          );
+          if (result.affectedRows) {
+            await connection.execute('UPDATE users SET password_hash=? WHERE id=?', [await bcrypt.hash(parsed.data.password, 12), user.id]);
+            await connection.commit();
+            return res.json({ message: 'رمز عبور تغییر کرد.' });
+          }
+        } else {
+          const [[recent]] = await connection.execute(
+            'SELECT user_id FROM password_resets WHERE user_id=? AND expires_at>DATE_ADD(UTC_TIMESTAMP(), INTERVAL 9 MINUTE)', [user.id],
+          );
+          if (!recent) {
+            await connection.execute(
+              `INSERT INTO password_resets (user_id,token_hash,expires_at)
+               VALUES (?,?,DATE_ADD(UTC_TIMESTAMP(), INTERVAL 10 MINUTE))
+               ON DUPLICATE KEY UPDATE token_hash=?,expires_at=DATE_ADD(UTC_TIMESTAMP(), INTERVAL 10 MINUTE)`,
+              [user.id, hash, hash],
+            );
+            const resetUrl = new URL('/forgot-password?reset=1', config.frontendUrl).href;
+            await sendSms(parsed.data.phone, `مربی من - کد بازیابی رمز (اعتبار ۱۰ دقیقه): ${code}\n${resetUrl}`);
+          }
+        }
+      }
+      await connection.commit();
+      if (confirm) return res.status(400).json({ message: 'کد بازیابی نامعتبر است یا اعتبارش تمام شده است.' });
+      res.json({ message: 'اگر حساب فعالی با این شماره وجود داشته باشد، کد بازیابی پیامک می‌شود.' });
+    } catch (error) {
+      await connection.rollback();
+      if (!confirm && (error.status === 502 || error.status === 503)) {
+        console.warn('Password recovery SMS failed:', error.status);
+        return res.json({ message: 'اگر حساب فعالی با این شماره وجود داشته باشد، کد بازیابی پیامک می‌شود.' });
+      }
+      throw error;
+    } finally { connection.release(); }
+  }
+  router.post('/forgot-password', (req, res) => resetPassword(req, res, false));
+  router.post('/reset-password', (req, res) => resetPassword(req, res, true));
+
+  router.post('/change-password', authenticate, async (req, res) => {
+    if (!['coach', 'student'].includes(req.auth.role)) return res.status(403).json({ message: 'دسترسی مجاز نیست.' });
+    const parsed = z.object({ currentPassword: z.string().min(1).max(72), newPassword: pin }).safeParse(req.body);
+    if (!parsed.success) return res.status(400).json({ message: 'رمز جدید باید دقیقاً ۴ رقم باشد.' });
+    const [[user]] = await pool.execute('SELECT password_hash AS passwordHash FROM users WHERE id=? AND club_id=? AND status=\'active\'', [req.auth.sub, req.auth.clubId]);
+    if (!user || !await bcrypt.compare(parsed.data.currentPassword, user.passwordHash)) return res.status(400).json({ message: 'رمز فعلی اشتباه است.' });
+    const passwordHash = await bcrypt.hash(parsed.data.newPassword, 12);
+    const [result] = await pool.execute('UPDATE users SET password_hash=? WHERE id=? AND club_id=? AND status=\'active\' AND password_hash=?', [passwordHash, req.auth.sub, req.auth.clubId, user.passwordHash]);
+    if (!result.affectedRows) return res.status(409).json({ message: 'رمز حساب تغییر کرده است. دوباره تلاش کنید.' });
+    res.json({ message: 'رمز عبور تغییر کرد.' });
+  });
+
   router.post('/register', async (req, res, next) => {
     const parsed = loginSchema.extend({
+      password: pin,
       name: z.string().trim().min(2).max(150),
       clubName: z.string().trim().max(150).optional(),
     }).safeParse(req.body);
-    if (!parsed.success) return res.status(400).json({ message: 'نام، شماره همراه و رمز حداقل ۸ کاراکتری را بررسی کنید.' });
+    if (!parsed.success) return res.status(400).json({ message: 'نام، شماره همراه و رمز ۴ رقمی را بررسی کنید.' });
     let connection;
     try {
       const { name, phone, password } = parsed.data;

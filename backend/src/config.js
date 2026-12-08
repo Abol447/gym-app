@@ -7,6 +7,10 @@ export const config = {
   jwtExpiresIn: process.env.JWT_EXPIRES_IN || '8h',
   demoPhone: process.env.DEMO_PHONE || '09123456789',
   demoPassword: process.env.DEMO_PASSWORD || '12345678',
+  sms: {
+    apiKey: process.env.FARAZ_SMS_API_KEY || '',
+    lineNumber: process.env.FARAZ_SMS_LINE_NUMBER || '50002178584000',
+  },
   database: {
     host: process.env.DB_HOST || '127.0.0.1',
     port: Number(process.env.DB_PORT || 3306),

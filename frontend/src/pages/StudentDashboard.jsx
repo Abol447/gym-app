@@ -1,8 +1,10 @@
+import SuccessToast from '../components/SuccessToast.jsx';
 import React, { useEffect, useRef, useState } from 'react';
-import { getStudentDashboard } from '../api/student.js';
+import { getStudentDashboard, requestExtension } from '../api/student.js';
 import { clearSession } from '../utils/authStorage.js';
 import ProgramView from '../components/ProgramView.jsx';
 import MeasurementChart from '../components/MeasurementChart.jsx';
+import ChangePassword from '../components/ChangePassword.jsx';
 import './CoachDashboard.css';
 
 const statusLabels = { active: 'فعال', completed: 'تکمیل‌شده', cancelled: 'لغوشده' };
@@ -11,11 +13,14 @@ const date = new Intl.DateTimeFormat('fa-IR', { timeZone: 'Asia/Tehran' });
 function logout() { clearSession(); window.location.replace('/login'); }
 
 export default function StudentDashboard({ user }) {
+  const [passwordOpen, setPasswordOpen] = useState(false);
   const [data, setData] = useState(null);
   const [page, setPage] = useState(1);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [attempt, setAttempt] = useState(0);
+  const [requesting, setRequesting] = useState('');
+  const [notice, setNotice] = useState('');
   const [selected, setSelected] = useState(new URLSearchParams(window.location.search).get('program'));
   const detail = useRef(null);
   useEffect(() => {
@@ -38,11 +43,26 @@ export default function StudentDashboard({ user }) {
   useEffect(() => {
     if (selected) detail.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }, [selected]);
+  useEffect(() => {
+    if (data?.programs.some(program => program.id === selected && program.status === 'completed')) setSelected(null);
+  }, [data, selected]);
+
+  async function sendExtension(id) {
+    setRequesting(id);
+    setNotice('');
+    setError('');
+    try {
+      const result = await requestExtension(id);
+      setNotice(result.message);
+      setAttempt(value => value + 1);
+    } catch (error) { setError(error.message); }
+    finally { setRequesting(''); }
+  }
 
   return <main className="coach-panel student-panel" dir="rtl">
     <header className="coach-header">
       <a href="/student">مربی من · پنل شاگرد</a>
-      <button type="button" onClick={logout}>خروج از حساب</button>
+      <div className="coach-actions"><button type="button" onClick={() => setPasswordOpen(true)}>تغییر رمز عبور</button><button type="button" onClick={logout}>خروج از حساب</button></div>
     </header>
     <div className="coach-content">
       <div className="student-welcome">
@@ -53,6 +73,7 @@ export default function StudentDashboard({ user }) {
         <button type="button" onClick={() => setAttempt(value => value + 1)}>تلاش دوباره</button>
       </div>}
       {loading && <p role="status">در حال دریافت برنامه‌های شما…</p>}
+      {notice && <SuccessToast key={notice}>{notice}</SuccessToast>}
       {data && !error && <>
         <dl className="coach-stats">
           {[['همه برنامه‌ها', data.stats.total], ['برنامه‌های فعال', data.stats.active], ['برنامه‌های تکمیل‌شده', data.stats.completed]]
@@ -75,7 +96,12 @@ export default function StudentDashboard({ user }) {
                 <td>{date.format(new Date(program.startedAt || program.createdAt))}</td>
                 <td>{program.validUntil ? date.format(new Date(program.validUntil)) : '—'}</td>
                 <td><span className="coach-status" data-status={program.status}>{statusLabels[program.status]}</span></td>
-                <td><button className="coach-primary" type="button" onClick={() => setSelected(program.id)}>مشاهده برنامه</button></td>
+                <td>{program.status === 'completed' ? <div>
+                  {program.extensionStatus === 'pending' ? <span>در انتظار پاسخ مربی</span> : <>
+                    {program.extensionStatus === 'rejected' && <p>درخواست قبلی رد شد.</p>}
+                    <button type="button" disabled={Boolean(requesting)} onClick={() => sendExtension(program.id)}>درخواست تمدید</button>
+                  </>}
+                </div> : <button className="coach-primary" type="button" onClick={() => setSelected(program.id)}>مشاهده برنامه</button>}</td>
               </tr>)}</tbody>
             </table></div>}
           {data.pagination.pages > 1 && <div className="student-pagination">
@@ -85,8 +111,10 @@ export default function StudentDashboard({ user }) {
           </div>}
         </section>
         <div ref={detail}>{selected && <ProgramView id={selected} student onClose={() => setSelected(null)} />}</div>
+
       </>}
     </div>
+    {passwordOpen && <ChangePassword onClose={() => setPasswordOpen(false)} />}
   </main>;
 }
 

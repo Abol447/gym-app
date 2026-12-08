@@ -1,5 +1,7 @@
 import { Router } from 'express';
-import { randomUUID } from 'node:crypto';
+import { randomUUID, randomInt } from 'node:crypto';
+import { sendSms } from '../services/sms.js';
+import { config } from '../config.js';
 import bcrypt from 'bcryptjs';
 import { z } from 'zod';
 import { pool } from '../database/pool.js';
@@ -14,16 +16,16 @@ const schema = z.object({
   name: z.string().trim().min(2).max(150),
   mobile: z.string().trim().regex(/^09\d{9}$/),
   status: z.enum(['active', 'inactive', 'blocked']).default('active'),
-  password: z.string().min(8).max(72).optional(),
 });
 async function save(req, res) {
   const parsed = schema.safeParse(req.body);
   const editing = Boolean(req.params.id);
-  if (!parsed.success || (!editing && !parsed.data.password) || (editing && !z.uuid().safeParse(req.params.id).success)) {
-    return res.status(400).json({ message: 'نام، شماره همراه و رمز حداقل ۸ کاراکتری را بررسی کنید.' });
+  if (!parsed.success || (editing && !z.uuid().safeParse(req.params.id).success)) {
+    return res.status(400).json({ message: 'نام و شماره همراه را بررسی کنید.' });
   }
-  const { name, mobile, status, password } = parsed.data;
-  const hash = !editing ? await bcrypt.hash(password, 12) : null;
+  const { name, mobile, status } = parsed.data;
+  const password = editing ? null : String(randomInt(1000, 10000));
+  const hash = editing ? null : await bcrypt.hash(password, 12);
   const connection = await pool.getConnection();
   try {
     await connection.beginTransaction();
@@ -36,14 +38,17 @@ async function save(req, res) {
       await connection.execute('UPDATE users SET name=?,mobile=?,status=? WHERE id=?', [name, mobile, status, id]);
     } else {
       const [[role]] = await connection.execute("SELECT id FROM roles WHERE name='student'");
-      await connection.execute('INSERT INTO users(id,club_id,role_id,name,mobile,password_hash,status) VALUES (?,?,?,?,?,?,?)', [id, req.auth.clubId, role.id, name, mobile, hash, status]);
+      await connection.execute("INSERT INTO users(id,club_id,role_id,name,mobile,password_hash,status) VALUES (?,?,?,?,?,?,'active')", [id, req.auth.clubId, role.id, name, mobile, hash]);
       await connection.execute('INSERT INTO coach_students(coach_id,student_id) VALUES (?,?)', [req.auth.sub, id]);
+      const loginUrl = new URL('/login', config.frontendUrl).href;
+      await sendSms(mobile, `مربی من - رمز اولیه ورود شما: ${password}\nورود به سایت: ${loginUrl}`);
     }
     await connection.commit();
     res.status(editing ? 200 : 201).json({ id });
   } catch (error) {
     await connection.rollback();
     if (error.code === 'ER_DUP_ENTRY') return res.status(409).json({ message: 'این شماره همراه قبلاً ثبت شده است.' });
+    if (error.status === 502 || error.status === 503) return res.status(error.status).json({ message: error.message });
     throw error;
   } finally { connection.release(); }
 }

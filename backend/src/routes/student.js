@@ -34,7 +34,8 @@ router.get('/', async (req, res) => {
   const [programs] = await pool.execute(
     `SELECT p.id,${programStatusExpression()} AS status,p.created_at AS createdAt,
      COALESCE(p.started_at,p.created_at) AS startedAt,DATE_FORMAT(p.valid_until,'%Y-%m-%d') AS validUntil,
-     coach.name AS coachName,(SELECT d.title FROM program_details d WHERE d.program_id=p.id) AS title
+     coach.name AS coachName,(SELECT d.title FROM program_details d WHERE d.program_id=p.id) AS title,
+     (SELECT er.status FROM program_extension_requests er WHERE er.program_id=p.id) AS extensionStatus
      ${from} ORDER BY p.created_at DESC,p.id DESC LIMIT 20 OFFSET ?`, [...params, (page - 1) * 20],
   );
   const [coaches] = await pool.execute(
@@ -57,7 +58,37 @@ router.get('/', async (req, res) => {
 router.get('/programs/:id', async (req, res) => {
   const program = await getProgramDetails({ id: req.params.id, clubId: req.auth.clubId, studentId: req.auth.sub });
   if (!program) return res.status(404).json({ message: 'برنامه پیدا نشد.' });
+  if (program.status === 'completed') return res.status(403).json({ message: 'اعتبار برنامه به پایان رسیده است. برای دسترسی دوباره درخواست تمدید بفرستید.' });
   res.json(program);
+});
+
+router.post('/programs/:id/extension', async (req, res) => {
+  if (!z.uuid().safeParse(req.params.id).success) return res.status(400).json({ message: 'شناسه برنامه معتبر نیست.' });
+  const connection = await pool.getConnection();
+  try {
+    await connection.beginTransaction();
+    const [[program]] = await connection.execute(
+      `SELECT ${programStatusExpression()} AS status FROM programs p
+       JOIN users student ON student.id=p.student_id JOIN users coach ON coach.id=p.coach_id
+       WHERE p.id=? AND p.student_id=? AND student.club_id=? AND coach.club_id=? FOR UPDATE`,
+      [req.params.id, req.auth.sub, req.auth.clubId, req.auth.clubId],
+    );
+    if (!program || program.status !== 'completed') {
+      await connection.rollback();
+      return res.status(404).json({ message: 'برنامه پایان‌یافته پیدا نشد.' });
+    }
+    const [[existing]] = await connection.execute('SELECT status FROM program_extension_requests WHERE program_id=? FOR UPDATE', [req.params.id]);
+    if (existing?.status === 'pending') {
+      await connection.rollback();
+      return res.status(409).json({ message: 'درخواست تمدید قبلاً ثبت شده است.' });
+    }
+    await connection.execute(`INSERT INTO program_extension_requests (program_id,status,requested_at,responded_at,days)
+      VALUES (?,'pending',CURRENT_TIMESTAMP,NULL,NULL) ON DUPLICATE KEY UPDATE
+      status='pending',requested_at=CURRENT_TIMESTAMP,responded_at=NULL,days=NULL`, [req.params.id]);
+    await connection.commit();
+    res.status(201).json({ message: 'درخواست تمدید برای مربی ارسال شد.' });
+  } catch (error) { await connection.rollback(); throw error; }
+  finally { connection.release(); }
 });
 
 router.get('/programs/:id/videos/:filename', async (req, res) => {
@@ -66,7 +97,8 @@ router.get('/programs/:id/videos/:filename', async (req, res) => {
   const [[video]] = await pool.execute(
     `SELECT e.id FROM program_exercises e JOIN programs p ON p.id=e.program_id
      JOIN users student ON student.id=p.student_id JOIN users coach ON coach.id=p.coach_id
-     WHERE p.id=? AND p.student_id=? AND student.club_id=? AND coach.club_id=? AND e.video_url=? LIMIT 1`,
+     WHERE p.id=? AND p.student_id=? AND student.club_id=? AND coach.club_id=? AND e.video_url=?
+     AND (${programStatusExpression()}) <> 'completed' LIMIT 1`,
     [id, req.auth.sub, req.auth.clubId, req.auth.clubId, '/api/coach/videos/' + filename],
   );
   if (!video) return res.status(404).json({ message: 'ویدئو پیدا نشد.' });

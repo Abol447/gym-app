@@ -30,6 +30,12 @@ const schemaStatements = [
     INDEX idx_users_club_id (club_id),
     INDEX idx_users_role_id (role_id)
   ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci`,
+  `CREATE TABLE IF NOT EXISTS password_resets (
+    user_id CHAR(36) PRIMARY KEY,
+    token_hash CHAR(64) NOT NULL,
+    expires_at DATETIME NOT NULL,
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+  ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci`,
   `CREATE TABLE IF NOT EXISTS programs (
     id CHAR(36) PRIMARY KEY, coach_id CHAR(36) NOT NULL, student_id CHAR(36) NOT NULL,
     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP, valid_until DATE NULL,
@@ -45,6 +51,14 @@ const schemaStatements = [
     measured_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT fk_measurements_student FOREIGN KEY (student_id) REFERENCES users(id),
     INDEX idx_measurements_student (student_id)
+  ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci`,
+  `CREATE TABLE IF NOT EXISTS program_extension_requests (
+    program_id CHAR(36) PRIMARY KEY,
+    status ENUM('pending','approved','rejected') NOT NULL DEFAULT 'pending',
+    requested_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    responded_at TIMESTAMP NULL,
+    days INT UNSIGNED NULL,
+    FOREIGN KEY (program_id) REFERENCES programs(id) ON DELETE CASCADE
   ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci`,
   `CREATE TABLE IF NOT EXISTS coach_students (
     coach_id CHAR(36) NOT NULL, student_id CHAR(36) NOT NULL,
