@@ -195,23 +195,37 @@ export default function CoachDashboard({ user, creating, editingId, copyId }) {
         {!creating && <section className="coach-card">
           <h2>برنامه‌های شاگردان من</h2>
           {programs.length === 0 ? <p>هنوز برنامه‌ای ثبت نکرده‌اید.</p> :
-            <div className="coach-table"><table>
+            <div className="coach-table coach-program-table"><table>
               <thead><tr><th scope="col">شاگرد</th><th scope="col">برنامه</th><th scope="col">تاریخ شروع</th><th scope="col">اعتبار تا</th><th scope="col">وضعیت</th><th scope="col">عملیات</th></tr></thead>
-              <tbody>{programs.map((program) => <tr key={program.id}>
-                <td>{program.studentName}</td>
-                <td>{program.title || 'بدون عنوان'}</td>
-                <td>{date.format(new Date(program.startedAt || program.createdAt))}</td>
-                <td>{program.validUntil ? date.format(new Date(program.validUntil)) : '—'}</td>
-                <td><span className="coach-status" data-status={program.status}>{labels[program.status]}</span></td>
-                <td><div className="coach-program-actions">
+              <tbody>{programs.map((program) => {
+                const menuId = 'program-actions-' + program.id;
+                const actions = <>
                   <button type="button" disabled={busy} onClick={() => setSelectedProgram(program.id)}>مشاهده</button>
                   <a className="coach-program-edit" href={'/coach/programs/' + program.id + '/edit'}>ویرایش</a>
                   <a className="coach-program-edit" href={'/coach/programs/new?copy=' + encodeURIComponent(program.id)}>کپی برنامه</a>
                   {program.status === 'cancelled' && <button className="coach-primary" type="button" disabled={busy}
                     onClick={() => changeStatus(program.id, 'active')}>فعال‌سازی</button>}
                   <button className="program-delete-button" type="button" disabled={busy} onClick={() => { setDeleteError(''); setDeleteTarget(program); }}>حذف برنامه</button>
-                </div></td>
-              </tr>)}</tbody>
+                </>;
+                return <tr key={program.id}>
+                <td>{program.studentName}</td>
+                <td>{program.title || 'بدون عنوان'}</td>
+                <td>{date.format(new Date(program.startedAt || program.createdAt))}</td>
+                <td>{program.validUntil ? date.format(new Date(program.validUntil)) : '—'}</td>
+                <td><span className="coach-status" data-status={program.status}>{labels[program.status]}</span></td>
+                <td>
+                  <div className="coach-program-actions">{actions}</div>
+                  <div className="coach-program-mobile-actions">
+                    <button className="coach-program-menu-trigger" type="button" popoverTarget={menuId}
+                      aria-label={'عملیات ' + (program.title || 'برنامه')}>⋯</button>
+                    <div id={menuId} popover="auto" className="coach-program-menu coach-program-actions"
+                      onClick={event => { if (event.target.closest('button, a')) event.currentTarget.hidePopover(); }}>
+                      {actions}
+                    </div>
+                  </div>
+                </td>
+              </tr>;
+              })}</tbody>
             </table></div>}
         </section>}
       </>}

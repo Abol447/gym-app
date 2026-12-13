@@ -1,3 +1,4 @@
+import PasswordInput from './PasswordInput.jsx';
 import React, { useEffect, useRef, useState } from 'react';
 import { changePassword } from '../api/auth.js';
 import SuccessToast from './SuccessToast.jsx';
@@ -41,9 +42,9 @@ export default function ChangePassword({ onClose }) {
     onCancel={event => { event.preventDefault(); if (!busy) onClose(); }}>
     <div className="coach-title"><h2 id="password-title">تغییر رمز عبور</h2><button type="button" disabled={busy} onClick={onClose}>بستن</button></div>
     <form className="program-editor" onSubmit={submit}><fieldset disabled={busy}>
-      <label>رمز فعلی<input name="currentPassword" type="password" dir="ltr" autoComplete="current-password" required maxLength={72} /></label>
-      <label>رمز جدید (۴ رقم)<input name="newPassword" type="password" dir="ltr" inputMode="numeric" autoComplete="new-password" required pattern="[0-9۰-۹٠-٩]{4}" maxLength={4} /></label>
-      <label>تکرار رمز جدید<input name="confirmation" type="password" dir="ltr" inputMode="numeric" autoComplete="new-password" required pattern="[0-9۰-۹٠-٩]{4}" maxLength={4} /></label>
+      <label>رمز فعلی<PasswordInput name="currentPassword" autoComplete="current-password" required maxLength={72} /></label>
+      <label>رمز جدید (۴ رقم)<PasswordInput name="newPassword" inputMode="numeric" autoComplete="new-password" required pattern="[0-9۰-۹٠-٩]{4}" maxLength={4} /></label>
+      <label>تکرار رمز جدید<PasswordInput name="confirmation" inputMode="numeric" autoComplete="new-password" required pattern="[0-9۰-۹٠-٩]{4}" maxLength={4} /></label>
       {error && <p className="coach-feedback" role="alert">{error}</p>}
       {message && <SuccessToast key={message}>{message}</SuccessToast>}
       <button className="coach-primary" type="submit">{busy ? 'در حال ذخیره…' : 'تغییر رمز'}</button>

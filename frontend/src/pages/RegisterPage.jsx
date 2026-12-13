@@ -1,3 +1,4 @@
+import PasswordInput from '../components/PasswordInput.jsx';
 import React, { useState } from 'react';
 import { register } from '../api/auth.js';
 import { saveSession } from '../utils/authStorage.js';
@@ -23,7 +24,7 @@ export default function RegisterPage() {
         <fieldset disabled={busy}>
           <label htmlFor="register-name">نام و نام خانوادگی</label><div className="input-wrap"><input id="register-name" autoComplete="name" required minLength={2} maxLength={150} value={form.name} onChange={event => setForm({ ...form, name: event.target.value })} /></div>
           <label htmlFor="register-phone">شماره همراه</label><div className="input-wrap"><input id="register-phone" type="tel" dir="ltr" inputMode="numeric" autoComplete="tel" placeholder="09123456789" required pattern="09[0-9]{9}" maxLength={11} value={form.phone} onChange={event => setForm({ ...form, phone: event.target.value.replace(/[۰-۹٠-٩]/g, digit => String(digit.charCodeAt(0) % 16)) })} /></div>
-          <label htmlFor="register-password">رمز عبور</label><div className="input-wrap"><input id="register-password" type="password" dir="ltr" autoComplete="new-password" placeholder="۴ رقم" required pattern="[0-9]{4}" inputMode="numeric" maxLength={4} value={form.password} onChange={event => setForm({ ...form, password: event.target.value })} /></div>
+          <label htmlFor="register-password">رمز عبور</label><PasswordInput id="register-password" autoComplete="new-password" placeholder="۴ رقم" required pattern="[0-9]{4}" inputMode="numeric" maxLength={4} value={form.password} onChange={event => setForm({ ...form, password: event.target.value })} />
           {error && <p className="message error" role="alert">{error}</p>}
           <button type="submit" className="submit-button">{busy ? 'در حال ساخت حساب…' : 'ساخت حساب مربی ←'}</button>
         </fieldset>

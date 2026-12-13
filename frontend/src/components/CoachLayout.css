@@ -6,7 +6,7 @@
 .coach-sidebar small { font-size: 11px; font-weight: 400; color: #a7b3c5; }
 .coach-sidebar nav { display: grid; gap: 7px; }
 .coach-sidebar nav a { display: flex; align-items: center; gap: 13px; padding: 13px; border-radius: 12px; color: #b7c3d4; text-decoration: none; font-size: 14px; transition: background .2s, color .2s, transform .2s; }
-.coach-sidebar nav a span { width: 25px; text-align: center; font-size: 21px; color: #82aef4; }
+.coach-sidebar nav .interface-icon { color: #82aef4; }
 .coach-sidebar nav a:hover, .coach-sidebar nav a.active { color: white; background: #263d60; }
 .coach-sidebar nav a:hover { transform: translateX(-3px); }
 .coach-sidebar nav a:focus-visible, .coach-sidebar button:focus-visible { outline: 2px solid #8bb9ff; outline-offset: 3px; }
@@ -14,7 +14,7 @@
 .coach-sidebar-user { display: flex; align-items: center; gap: 10px; min-width: 0; margin-bottom: 16px; }
 .coach-sidebar-user > span { display: grid; place-items: center; width: 38px; height: 38px; border-radius: 12px; background: #314d77; }
 .coach-sidebar-user strong { overflow-wrap: anywhere; font-size: 13px; }
-.coach-sidebar-bottom button { width: 100%; padding: 10px; text-align: right; border: 0; border-radius: 9px; color: #d3deec; background: transparent; font: inherit; cursor: pointer; }
+.coach-sidebar-bottom button { display: flex; align-items: center; gap: 8px; width: 100%; padding: 10px; text-align: right; border: 0; border-radius: 9px; color: #d3deec; background: transparent; font: inherit; cursor: pointer; }
 .coach-sidebar-bottom button:hover { color: white; background: #263d60; }
 .coach-shell-body { min-width: 0; }
 .coach-shell-body > .coach-panel > .coach-header, .coach-shell-body > main > .coach-panel > .coach-header { display: none; }
@@ -30,7 +30,7 @@
   .coach-sidebar-brand img { width: 40px; height: 40px; }
   .coach-sidebar nav { display: flex; overflow-x: auto; gap: 5px; }
   .coach-sidebar nav a { flex: none; padding: 9px; font-size: 12px; }
-  .coach-sidebar nav a span { width: auto; font-size: 16px; }
+  .coach-sidebar nav .interface-icon { width: 16px; height: 16px; }
   .coach-sidebar-bottom { margin: 10px 0 0; padding: 10px 0 0; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
   .coach-sidebar-user { margin: 0; }
   .coach-sidebar-bottom button { width: auto; white-space: nowrap; }

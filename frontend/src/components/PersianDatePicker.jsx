@@ -1,5 +1,6 @@
 import React, { useEffect, useId, useRef, useState } from 'react';
 import { persianDateToISO, todayInPersian } from '../utils/persianDate.js';
+import InterfaceIcon from './InterfaceIcon.jsx';
 
 const months = ['فروردین', 'اردیبهشت', 'خرداد', 'تیر', 'مرداد', 'شهریور', 'مهر', 'آبان', 'آذر', 'دی', 'بهمن', 'اسفند'];
 const week = ['شنبه', 'یکشنبه', 'دوشنبه', 'سه‌شنبه', 'چهارشنبه', 'پنجشنبه', 'جمعه'];
@@ -40,18 +41,20 @@ export default function PersianDatePicker({ value, onChange, disabled, label = '
     <span id={`${id}-label`}>{label}</span>
     <button className="persian-date-trigger" type="button" disabled={disabled}
       aria-labelledby={`${id}-label ${id}-value`} aria-haspopup="dialog" aria-expanded={open} onClick={showCalendar}>
-      <span id={`${id}-value`} dir="ltr">{value ? displayDate(value) : 'انتخاب تاریخ'}</span>
-      <span aria-hidden="true">⌄</span>
+      <span className="persian-date-value"><InterfaceIcon name="calendar" />
+        <bdi id={`${id}-value`}>{value ? displayDate(value) : 'انتخاب تاریخ'}</bdi>
+      </span>
+      <span className="exercise-picker-chevron"><InterfaceIcon name="chevronDown" /></span>
     </button>
     <dialog ref={dialog} className="persian-calendar" dir="rtl" aria-labelledby={`${id}-title`}
       onCancel={event => { event.preventDefault(); setOpen(false); }}>
       <div className="persian-calendar-title">
         <h3 id={`${id}-title`}>انتخاب تاریخ شمسی</h3>
-        <button type="button" aria-label="بستن تقویم" onClick={() => setOpen(false)}>×</button>
+        <button className="persian-calendar-control" type="button" aria-label="بستن تقویم" onClick={() => setOpen(false)}><InterfaceIcon name="close" /></button>
       </div>
       {open && <>
         <div className="persian-calendar-navigation">
-          <button type="button" onClick={() => moveMonth(-1)}>ماه قبل</button>
+          <button className="persian-calendar-control" type="button" aria-label="ماه قبل" onClick={() => moveMonth(-1)}><InterfaceIcon name="chevronRight" /></button>
           <select aria-label="ماه شمسی" value={month} onChange={event => setMonth(Number(event.target.value))}>
             {months.map((label, index) => <option key={label} value={index + 1}>{label}</option>)}
           </select>
@@ -59,7 +62,7 @@ export default function PersianDatePicker({ value, onChange, disabled, label = '
             {Array.from({ length: 201 }, (_, index) => year - 100 + index).map(option =>
               <option key={option} value={option}>{numbers.format(option)}</option>)}
           </select>
-          <button type="button" onClick={() => moveMonth(1)}>ماه بعد</button>
+          <button className="persian-calendar-control" type="button" aria-label="ماه بعد" onClick={() => moveMonth(1)}><InterfaceIcon name="chevronLeft" /></button>
         </div>
         <div className="persian-calendar-grid">
           {week.map(day => <span className="persian-calendar-weekday" key={day} aria-label={day}>{day.slice(0, 1)}</span>)}

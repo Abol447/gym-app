@@ -1,3 +1,4 @@
+import PasswordInput from '../components/PasswordInput.jsx';
 import React, { useState } from 'react';
 import { recoverPassword } from '../api/auth.js';
 import SuccessToast from '../components/SuccessToast.jsx';
@@ -32,7 +33,7 @@ export default function ForgotPasswordPage() {
         <label>شماره همراه<input type="tel" dir="ltr" required pattern="09[0-9]{9}" maxLength={11} autoComplete="tel" value={phone} onChange={event => setPhone(event.target.value.replace(/[۰-۹٠-٩]/g, digit => String(digit.charCodeAt(0) % 16)))} /></label>
         {step === 'code' && <>
           <label>کد پیامک‌شده<input dir="ltr" required pattern="[a-fA-F0-9]{24}" autoComplete="one-time-code" value={code} onChange={event => setCode(event.target.value.trim())} /></label>
-          <label>رمز جدید<input type="password" dir="ltr" required pattern="[0-9]{4}" inputMode="numeric" maxLength={4} autoComplete="new-password" value={password} onChange={event => setPassword(event.target.value)} /></label>
+          <label>رمز جدید<PasswordInput required pattern="[0-9]{4}" inputMode="numeric" maxLength={4} autoComplete="new-password" value={password} onChange={event => setPassword(event.target.value)} /></label>
         </>}
         <div className="coach-actions">
           <button className="coach-primary" type="submit">{busy ? 'در حال انجام…' : step === 'phone' ? 'دریافت کد پیامکی' : 'ثبت رمز جدید'}</button>

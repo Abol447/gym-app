@@ -1,10 +1,56 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useId, useRef, useState } from 'react';
 import { uploadVideo, getExerciseLibrary, addLibraryExercise, updateLibraryExercise } from '../api/coach.js';
 import { measurementFields, emptyMeasurements } from '../utils/measurementFields.js';
 import { weekdays } from '../utils/weekdays.js';
 import { todayInPersian, persianDateAfterDays, persianDateToISO } from '../utils/persianDate.js';
 import PersianDatePicker from './PersianDatePicker.jsx';
-import { normalizeExerciseName } from '../utils/exerciseName.js';
+import InterfaceIcon from './InterfaceIcon.jsx';
+import { filterExercises, normalizeExerciseName } from '../utils/exerciseName.js';
+
+function ExercisePicker({ library, selectedId, onSelect, loading }) {
+  const [search, setSearch] = useState('');
+  const [open, setOpen] = useState(false);
+  const trigger = useRef(null);
+  const panelId = useId();
+  const matches = filterExercises(library, search);
+  const selected = library.find(item => item.id === selectedId);
+
+  function choose(id) {
+    onSelect(id);
+    setOpen(false);
+    trigger.current.focus();
+  }
+
+  return <div className="exercise-picker" onBlur={event => {
+    if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false);
+  }} onKeyDown={event => {
+    if (open && event.key === 'Escape') {
+      event.preventDefault();
+      setOpen(false);
+      trigger.current.focus();
+    }
+  }}>
+    <button ref={trigger} type="button" className="exercise-picker-trigger" disabled={loading}
+      aria-controls={open ? panelId : undefined} aria-expanded={open}
+      onClick={() => { setSearch(''); setOpen(!open); }}>
+      <span>{selected?.name || 'انتخاب از بانک حرکات'}</span>
+      <span className="exercise-picker-chevron"><InterfaceIcon name="chevronDown" /></span>
+    </button>
+    {open && <div className="exercise-picker-panel" id={panelId}>
+      <input type="search" autoFocus aria-label="جست‌وجوی حرکت" placeholder="نام یا توضیحات حرکت"
+        value={search} onChange={event => setSearch(event.target.value)} onKeyDown={event => {
+          if (event.key !== 'Enter' || event.nativeEvent.isComposing) return;
+          event.preventDefault();
+          if (matches.length) choose(matches[0].id);
+        }} />
+      {matches.length ? <ul aria-label="حرکت‌ها">{matches.map(item => <li key={item.id}>
+        <button type="button" aria-pressed={item.id === selectedId} onClick={() => choose(item.id)}>
+          {item.name}{item.videoUrl && <small>دارای ویدئو</small>}
+        </button>
+      </li>)}</ul> : <p role="status">حرکتی پیدا نشد.</p>}
+    </div>}
+  </div>;
+}
 
 const newExercise = () => ({
   key: crypto.randomUUID(), name: '', sets: 3,
@@ -183,13 +229,10 @@ export default function ProgramEditor({ students, busy, onSubmit, initialProgram
           <button type="button" disabled={form.exercises.length === 1} onClick={() => change('exercises', form.exercises.filter(item => item.key !== exercise.key))}>حذف حرکت</button>
         </div>
         <div className="exercise-library-choice">
-          <label>انتخاب از بانک حرکات<select disabled={libraryLoading}
-            value={bankByName.get(normalizeExerciseName(exercise.name))?.videoUrl === exercise.videoUrl
+          <ExercisePicker library={library} loading={libraryLoading}
+            selectedId={bankByName.get(normalizeExerciseName(exercise.name))?.videoUrl === exercise.videoUrl
               ? bankByName.get(normalizeExerciseName(exercise.name))?.id || '' : ''}
-            onChange={event => chooseLibraryExercise(exercise.key, event.target.value)}>
-            <option value="">انتخاب حرکت یا ورود نام جدید</option>
-            {library.map(item => <option key={item.id} value={item.id}>{item.name}{item.videoUrl ? ' · دارای ویدئو' : ''}</option>)}
-          </select></label>
+            onSelect={id => chooseLibraryExercise(exercise.key, id)} />
           {bankByName.has(normalizeExerciseName(exercise.name)) ? <>
             <span>این حرکت در بانک موجود است.</span>
             {bankByName.get(normalizeExerciseName(exercise.name)).canEdit && (bankByName.get(normalizeExerciseName(exercise.name)).videoUrl !== exercise.videoUrl ||

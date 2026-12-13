@@ -116,9 +116,6 @@ export default function ProgramView({ id, onClose, admin = false, student = fals
               {Array.from({ length: program.weekCount }, (_, index) => index + 1).map(value =>
                 <option key={value} value={value}>هفته {value}</option>)}
             </select>
-            <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none">
-              <path d="m6 9 6 6 6-6" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
-            </svg>
           </span>
         </label>}
         <label className="program-day-filter"><span>روز تمرین</span>
@@ -127,9 +124,6 @@ export default function ProgramView({ id, onClose, admin = false, student = fals
           <option value="">همه روزها</option>
           {weekdays.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
         </select>
-        <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none">
-          <path d="m6 9 6 6 6-6" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
-        </svg>
         </span>
       </label></div>}
       {(day || selectedWeek) && !visibleExercises.length && <p>برای هفته و روز انتخاب‌شده حرکتی ثبت نشده است.</p>}

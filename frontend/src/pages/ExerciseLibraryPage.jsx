@@ -3,7 +3,7 @@ import React, { useEffect, useState } from 'react';
 import * as coachApi from '../api/coach.js';
 import * as adminApi from '../api/exercises.js';
 import { clearSession } from '../utils/authStorage.js';
-import { normalizeExerciseName } from '../utils/exerciseName.js';
+import { filterExercises } from '../utils/exerciseName.js';
 import { VideoModal } from '../components/ProgramView.jsx';
 import './CoachDashboard.css';
 
@@ -61,7 +61,7 @@ export default function ExerciseLibraryPage({ user, admin = false }) {
     } catch (error) { setError(error.message); }
     finally { setBusy(false); }
   }
-  const visible = exercises.filter(exercise => normalizeExerciseName(exercise.name).includes(normalizeExerciseName(search)));
+  const visible = filterExercises(exercises, search);
   const logout = () => { clearSession(); window.location.replace('/login'); };
   const content = <div className="coach-panel" dir="rtl">
     <header className="coach-header">
@@ -94,7 +94,7 @@ export default function ExerciseLibraryPage({ user, admin = false }) {
       </section>
       <section className="coach-card">
         <div className="coach-title"><h2>حرکات ذخیره‌شده</h2>
-          <label className="exercise-library-search">جست‌وجوی حرکت<input value={search} onChange={event => setSearch(event.target.value)} /></label>
+          <label className="exercise-library-search">جست‌وجوی حرکت<input type="search" placeholder="نام یا توضیحات حرکت" value={search} onChange={event => setSearch(event.target.value)} /></label>
         </div>
         {loading ? <p role="status">در حال دریافت بانک حرکات…</p> : !visible.length ? <p>حرکتی پیدا نشد.</p> :
           <div className="coach-table"><table>
