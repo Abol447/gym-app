@@ -120,6 +120,8 @@ const programSchema = z.object({
     sets: z.coerce.number().int().min(1).max(100),
     repetitions: z.string().trim().min(1).max(100),
     restSeconds: z.coerce.number().int().min(0).max(3600),
+    superset: z.number().int().min(1).max(100).nullable().default(null),
+    supersetNotes: z.string().trim().max(2000).nullable().default(''),
     notes: z.string().trim().max(2000).default(''),
     videoUrl: z.string().max(2000).default(''),
     weeks: z.array(z.number().int().min(1).max(52)).max(52).default([])
@@ -214,9 +216,9 @@ async function saveProgram(req, res) {
     }
     for (const [position, exercise] of exercises.entries()) {
       await connection.execute(
-        `INSERT INTO program_exercises (id,program_id,position,session_name,name,sets,repetitions,rest_seconds,notes,video_url,workout_days,workout_weeks)
-         VALUES (?,?,?,?,?,?,?,?,?,?,?,?)`,
-        [randomUUID(), id, position, exercise.sessionName, exercise.name, exercise.sets, exercise.repetitions, exercise.restSeconds, exercise.notes, exercise.videoUrl || null, JSON.stringify(exercise.days), JSON.stringify(exercise.weeks)],
+        `INSERT INTO program_exercises (id,program_id,position,session_name,name,sets,repetitions,rest_seconds,notes,video_url,workout_days,workout_weeks,superset,superset_notes)
+         VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+        [randomUUID(), id, position, exercise.sessionName, exercise.name, exercise.sets, exercise.repetitions, exercise.restSeconds, exercise.notes, exercise.videoUrl || null, JSON.stringify(exercise.days), JSON.stringify(exercise.weeks), exercise.superset, exercise.supersetNotes],
       );
     }
     await connection.commit();

@@ -16,7 +16,7 @@
 .admin-logout { margin-top: auto; height: 46px; padding: 0 14px; display: flex; align-items: center; gap: 12px; border: 0; border-top: 1px solid #262c34; border-radius: 10px; color: #9a9ea5; background: transparent; cursor: pointer; transition: color .2s ease, background .2s ease, transform .2s ease; }
 .admin-logout:hover { color: #ffb1b1; background: rgba(190,64,64,.12); transform: translateX(-3px); }
 .admin-main { min-width: 0; padding: 0 clamp(24px,4vw,58px) 55px; }
-.admin-header { min-height: 104px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid #dce0e5; }
+.admin-header { position: sticky; top: 0; z-index: 20; min-height: 104px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid #dce0e5; background: rgba(241, 243, 246, .88); backdrop-filter: blur(12px); }
 .admin-header h1 { margin: 4px 0 0; font-size: 25px; }.admin-header small { color: #7b8087; }
 .admin-header-actions, .admin-user { display: flex; align-items: center; gap: 15px; }
 .admin-user { padding-right: 15px; border-right: 1px solid #dce0e5; }.admin-user > span { width: 42px; height: 42px; display: grid; place-items: center; border-radius: 13px; background: #151b24; color: #3c83ed; font-weight: 800; }.admin-user div { display: flex; flex-direction: column; gap: 2px; }.admin-user b { font-size: 13px; }

@@ -1,4 +1,5 @@
 import SuccessToast from '../components/SuccessToast.jsx';
+import InterfaceIcon from '../components/InterfaceIcon.jsx';
 import React, { useEffect, useRef, useState } from 'react';
 import { getStudentDashboard, requestExtension } from '../api/student.js';
 import { clearSession } from '../utils/authStorage.js';
@@ -14,6 +15,7 @@ function logout() { clearSession(); window.location.replace('/login'); }
 
 export default function StudentDashboard({ user }) {
   const [passwordOpen, setPasswordOpen] = useState(false);
+  const [chartOpen, setChartOpen] = useState(false);
   const [data, setData] = useState(null);
   const [page, setPage] = useState(1);
   const [loading, setLoading] = useState(true);
@@ -62,12 +64,17 @@ export default function StudentDashboard({ user }) {
   return <main className="coach-panel student-panel" dir="rtl">
     <header className="coach-header">
       <a href="/student">مربی من · پنل شاگرد</a>
+      {data && !error && <nav className="student-quick-nav" aria-label="دسترسی سریع">
+        <a href="#student-programs">برنامه‌ها</a>
+        <a href="#student-progress" onClick={() => setChartOpen(true)}>روند تغییرات</a>
+        <a href="#student-coaches">مربی‌ها</a>
+      </nav>}
       <div className="coach-actions"><button type="button" onClick={() => setPasswordOpen(true)}>تغییر رمز عبور</button><button type="button" onClick={logout}>خروج از حساب</button></div>
     </header>
     <div className="coach-content">
       <div className="student-welcome">
         <div><h1>سلام، {data?.student.name || user.name}</h1><p>برنامه‌های تمرینی و روند تغییر اندازه‌های بدنی شما</p></div>
-        <span>{date.format(new Date())}</span>
+        <div className="student-welcome-side"><span><InterfaceIcon name="calendar" />{date.format(new Date())}</span><a href="#student-programs">مشاهده برنامه‌های من <InterfaceIcon name="arrow" /></a></div>
       </div>
       {error && <div className="coach-feedback" role="alert">{error}
         <button type="button" onClick={() => setAttempt(value => value + 1)}>تلاش دوباره</button>
@@ -76,16 +83,19 @@ export default function StudentDashboard({ user }) {
       {notice && <SuccessToast key={notice}>{notice}</SuccessToast>}
       {data && !error && <>
         <dl className="coach-stats">
-          {[['همه برنامه‌ها', data.stats.total], ['برنامه‌های فعال', data.stats.active], ['برنامه‌های تکمیل‌شده', data.stats.completed]]
-            .map(([label, count]) => <div key={label}><dt>{label}</dt><dd>{number.format(count)}</dd></div>)}
+          {[['همه برنامه‌ها', data.stats.total, 'program'], ['برنامه‌های فعال', data.stats.active, 'library'], ['برنامه‌های تکمیل‌شده', data.stats.completed, 'reports']]
+            .map(([label, count, icon]) => <div key={label}><dt><span className="student-stat-icon"><InterfaceIcon name={icon} /></span>{label}</dt><dd>{number.format(count)}</dd></div>)}
         </dl>
-        <MeasurementChart measurements={data.measurements} />
-        <section className="coach-card">
+        <details id="student-progress" className="coach-card student-progress" open={chartOpen} onToggle={event => setChartOpen(event.currentTarget.open)}>
+          <summary>روند تغییرات بدن</summary>
+          {chartOpen && <MeasurementChart measurements={data.measurements} />}
+        </details>
+        <section id="student-coaches" className="coach-card student-section">
           <h2>مربی‌های من</h2>
           {data.coaches.length ? <div className="student-coaches">{data.coaches.map(coach =>
             <span key={coach.id}>{coach.name}</span>)}</div> : <p>هنوز مربی فعالی برای شما ثبت نشده است.</p>}
         </section>
-        <section className="coach-card">
+        <section id="student-programs" className="coach-card student-section">
           <h2>برنامه‌های من</h2>
           {!data.programs.length ? <p>هنوز برنامه‌ای برای شما ثبت نشده است.</p> :
             <div className="coach-table"><table>

@@ -25,7 +25,7 @@ function ExerciseVideo({ url }) {
   }, [url]);
   return <div>{error && <p role="alert">{error}</p>}
     {!source && !error && <p role="status">در حال دریافت ویدئو…</p>}
-    {source && <video controls preload="metadata" src={source} onError={() => setError('ویدئو در مرورگر قابل پخش نیست.')} style={{ maxWidth: '100%', width: 640 }} />}
+    {source && <video controls autoPlay loop playsInline preload="metadata" src={source} onError={() => setError('ویدئو در مرورگر قابل پخش نیست.')} style={{ maxWidth: '100%', width: 640 }} />}
     {!url.startsWith('/api/') && <a href={url} target="_blank" rel="noreferrer">باز کردن لینک ویدئو</a>}
   </div>;
 }
@@ -36,6 +36,11 @@ export function VideoModal({ video, onClose }) {
     dialog.current.showModal();
   }, []);
   return <dialog ref={dialog} className="program-video-modal" dir="rtl" aria-labelledby="program-video-title"
+    onClick={event => {
+      if (event.target !== event.currentTarget) return;
+      const bounds = event.currentTarget.getBoundingClientRect();
+      if (event.clientX < bounds.left || event.clientX > bounds.right || event.clientY < bounds.top || event.clientY > bounds.bottom) onClose();
+    }}
     onCancel={event => { event.preventDefault(); onClose(); }}>
     <div className="coach-title"><h3 id="program-video-title">ویدئوی {video.name}</h3>
       <button type="button" onClick={onClose}>بستن ویدئو</button></div>
@@ -73,6 +78,14 @@ export default function ProgramView({ id, onClose, admin = false, student = fals
   const visibleExercises = (program?.exercises || []).filter(exercise =>
     (!day || exercise.days?.includes(day)) &&
     (!selectedWeek || !exercise.weeks?.length || exercise.weeks.includes(Number(selectedWeek))));
+  function showExerciseVideo(exercise) {
+    let url = exercise.videoUrl;
+    if (url.startsWith('/api/coach/videos/') && (admin || student)) {
+      const prefix = admin ? '/api/admin/programs/' : '/api/student/programs/';
+      url = prefix + id + '/videos/' + url.split('/').at(-1);
+    }
+    setVideo({ name: exercise.name, url });
+  }
   return <section className="coach-card">
     <div className="coach-title"><h2>{program?.title || 'جزئیات برنامه'}</h2><button type="button" onClick={onClose}>بستن جزئیات</button></div>
     {error && <p role="alert">{error}</p>}
@@ -127,23 +140,39 @@ export default function ProgramView({ id, onClose, admin = false, student = fals
         </span>
       </label></div>}
       {(day || selectedWeek) && !visibleExercises.length && <p>برای هفته و روز انتخاب‌شده حرکتی ثبت نشده است.</p>}
-      {program.exercises.length > 0 && <div className="coach-table"><table className="program-exercises-table">
+      {student && <div className="student-exercise-list">
+        {visibleExercises.map((exercise, index) => {
+          if (exercise.superset && visibleExercises.findIndex(item => item.superset === exercise.superset) !== index) return null;
+          const members = exercise.superset ? visibleExercises.filter(item => item.superset === exercise.superset) : [exercise];
+          const content = <>
+            {exercise.superset && exercise.supersetNotes && <p className="student-superset-notes">{exercise.supersetNotes}</p>}
+            {members.map((member, memberIndex) => <article className="student-exercise" key={member.id}>
+              <h4>{exercise.superset && <span className="student-exercise-number">{(memberIndex + 1).toLocaleString('fa-IR')}</span>}{member.name}</h4>
+              <p>{member.sets} ست · {member.repetitions} تکرار / مدت · {member.restSeconds} ثانیه استراحت</p>
+              <p>روزهای تمرین {member.days?.length ? weekdays.filter(([value]) => member.days.includes(value)).map(([, label]) => label).join('، ') : 'تعیین نشده'}</p>
+              {hasWeeks && <p>{member.weeks?.length ? 'هفته ' + member.weeks.join('، ') : 'همه هفته‌ها'}</p>}
+              {member.notes && <p className="student-exercise-notes">{member.notes}</p>}
+              {member.videoUrl && <button type="button" onClick={() => showExerciseVideo(member)}>مشاهده ویدئوی {member.name}</button>}
+            </article>)}
+          </>;
+          return exercise.superset
+            ? <details className="student-superset" key={'superset-' + exercise.superset}>
+                <summary>سوپرست {Number(exercise.superset).toLocaleString('fa-IR')} <span>{members.length.toLocaleString('fa-IR')} حرکت</span></summary>
+                <div className="student-superset-content">{content}</div>
+              </details>
+            : <div className="student-single-exercise" key={exercise.id}>{content}</div>;
+        })}
+      </div>}
+      {!student && program.exercises.length > 0 && <div className="coach-table"><table className="program-exercises-table">
         <thead><tr><th scope="col">حرکت</th>{hasWeeks && <th scope="col">هفته‌های تمرین</th>}<th scope="col">روزهای تمرین</th><th scope="col">ست</th>
           <th scope="col">تکرار / مدت</th><th scope="col">استراحت (ثانیه)</th><th scope="col">توضیحات</th><th scope="col">ویدئو</th></tr></thead>
         <tbody>{visibleExercises.map(exercise => <tr key={exercise.id}>
-          <th scope="row">{exercise.name}</th>
+          <th scope="row">{exercise.name}{exercise.superset && <span> · سوپرست {Number(exercise.superset).toLocaleString('fa-IR')}{exercise.supersetNotes && <small style={{ display: 'block' }}>نحوه انجام سوپرست: {exercise.supersetNotes}</small>}</span>}</th>
           {hasWeeks && <td>{exercise.weeks?.length ? 'هفته ' + exercise.weeks.join('، ') : 'همه هفته‌ها'}</td>}
           <td>{exercise.days?.length ? weekdays.filter(([value]) => exercise.days.includes(value)).map(([, label]) => label).join('، ') : 'تعیین نشده'}</td>
           <td>{exercise.sets}</td><td>{exercise.repetitions}</td><td>{exercise.restSeconds}</td>
           <td className="program-exercise-notes">{exercise.notes || '—'}</td>
-          <td>{exercise.videoUrl ? <button type="button" aria-label={'مشاهده ویدئوی ' + exercise.name} onClick={() => {
-            let url = exercise.videoUrl;
-            if (url.startsWith('/api/coach/videos/') && (admin || student)) {
-              const prefix = admin ? '/api/admin/programs/' : '/api/student/programs/';
-              url = prefix + id + '/videos/' + url.split('/').at(-1);
-            }
-            setVideo({ name: exercise.name, url });
-          }}>مشاهده ویدئو</button> : '—'}</td>
+          <td>{exercise.videoUrl ? <button type="button" aria-label={'مشاهده ویدئوی ' + exercise.name} onClick={() => showExerciseVideo(exercise)}>مشاهده ویدئو</button> : '—'}</td>
         </tr>)}</tbody>
       </table></div>}
     </>}

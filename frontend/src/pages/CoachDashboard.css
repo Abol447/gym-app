@@ -1,5 +1,5 @@
 .coach-panel { min-height: 100vh; background: #f2f4f6; color: #171f2a; }
-.coach-header { display: flex; justify-content: space-between; align-items: center; padding: 18px max(5vw, 20px); background: #131d2d; color: white; }
+.coach-header { position: sticky; top: 0; z-index: 20; display: flex; justify-content: space-between; align-items: center; padding: 18px max(5vw, 20px); background: rgba(19, 29, 45, .88); backdrop-filter: blur(12px); color: white; }
 .coach-content { width: min(1120px, 92%); margin: 0 auto; padding: 38px 0 56px; }
 .coach-content, .coach-card, .exercise-editor, .coach-form, .coach-table { min-width: 0; }
 .coach-header-nav, .coach-actions { flex-wrap: wrap; }
@@ -28,6 +28,13 @@
 .coach-feedback { padding: 12px; border-radius: 8px; margin-bottom: 16px; }
 
 .coach-header a { color: inherit; font-weight: 700; text-decoration: none; }
+.student-quick-nav { display: flex; flex-wrap: wrap; gap: 8px; }
+.student-quick-nav a { padding: 8px 10px; border-radius: 8px; font-size: .9rem; }
+.student-quick-nav a:hover, .student-quick-nav a:focus-visible { background: rgba(255, 255, 255, .16); }
+.student-progress, .student-section { scroll-margin-top: 220px; }
+.student-progress > summary { cursor: pointer; color: #143260; font-weight: 800; }
+.student-progress > .measurement-chart { margin: 16px 0 0; padding: 16px 0 0; border: 0; border-top: 1px solid #e6e8ec; border-radius: 0; }
+.student-progress .measurement-chart-heading h2 { display: none; }
 .coach-title { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; margin-bottom: 24px; }
 .coach-title h1 { margin: 0; }
 .coach-title a { color: #143260; font-weight: 700; }
@@ -45,6 +52,9 @@
 .program-editor textarea { width: 100%; box-sizing: border-box; min-height: 85px; resize: vertical; font: inherit; padding: 10px; border: 1px solid #c9cfd8; border-radius: 8px; }
 .program-editor input, .program-editor select { width: 100%; min-width: 0; box-sizing: border-box; }
 .exercise-editor { padding: 16px; border: 1px solid #dce0e6; border-radius: 10px; margin-bottom: 16px; background: #f8f9fa; }
+.superset-group { padding: 16px; margin-bottom: 16px; border: 1px solid #adc7ed; border-radius: 12px; background: #f0f5fc; }
+.superset-group > label { display: block; margin: 12px 0; }
+.superset-group > label textarea { display: block; width: 100%; margin-top: 8px; }
 .exercise-editor .coach-form label { flex-basis: 145px; }
 .student-measurements { display: flex; gap: 20px; flex-wrap: wrap; }
 .student-measurements dd { margin: 4px 0; }
@@ -75,10 +85,27 @@
 
 .current-measurements > .coach-form { margin-top: 16px; }
 .coach-table .program-exercises-table { min-width: 860px; }
-.program-exercises-table thead th { background: #edeff3; color: #171f2a; }
-.program-exercises-table tbody th { color: #171f2a; min-width: 130px; }
+.program-exercises-table { font-family: 'Vazirmatn', Tahoma, sans-serif; font-weight: 700; }
+.program-exercises-table thead th { background: #173a73; color: #fff; font-weight: 800; }
+.program-exercises-table tbody tr:nth-child(odd) { background: #f0f6ff; }
+.program-exercises-table tbody tr:nth-child(even) { background: #fff8f1; }
+.program-exercises-table tbody th { color: #173a73; min-width: 130px; font-size: 1rem; font-weight: 800; }
+.program-exercises-table tbody td { color: #263d5a; font-weight: 700; }
 .program-exercise-notes { white-space: pre-wrap; overflow-wrap: anywhere; min-width: 160px; max-width: 280px; }
 .program-exercises-table button { white-space: nowrap; }
+.student-exercise-list { display: grid; gap: 14px; margin-top: 16px; font-family: 'Vazirmatn', Tahoma, sans-serif; }
+.student-superset, .student-single-exercise { border: 1px solid #b7cff3; border-radius: 16px; background: #eef5ff; overflow: hidden; box-shadow: 0 5px 16px rgba(34, 76, 136, .08); }
+.student-superset > summary { cursor: pointer; padding: 17px; color: #fff; background: linear-gradient(120deg, #173a73, #2864b5); font-size: 1.05rem; font-weight: 800; }
+.student-superset > summary span { color: #e2edff; font-size: .85rem; font-weight: 700; margin-inline-start: 10px; }
+.student-superset-content { padding: 0 16px 16px; }
+.student-superset-notes { white-space: pre-wrap; overflow-wrap: anywhere; padding: 12px 14px; border-radius: 10px; background: #fff3dc; color: #71410a; font-weight: 700; line-height: 1.8; }
+.student-exercise { padding: 16px; margin-top: 10px; border: 1px solid #cfdef2; border-inline-start: 4px solid #ff9a3c; border-radius: 12px; background: #fff; }
+.student-single-exercise .student-exercise { margin: 0; border: 0; border-inline-start: 4px solid #ff9a3c; }
+.student-exercise h4 { margin: 0 0 8px; color: #173a73; font-size: 1.08rem; font-weight: 800; line-height: 1.7; }
+.student-exercise p { margin: 6px 0; color: #334d6b; font-weight: 700; line-height: 1.8; }
+.student-exercise-number { display: inline-grid; place-items: center; width: 29px; height: 29px; margin-inline-end: 8px; border-radius: 50%; background: #ffead5; color: #9a4800; font-size: .9rem; font-weight: 800; }
+.student-exercise-notes { white-space: pre-wrap; overflow-wrap: anywhere; }
+.student-exercise button { margin-top: 8px; }
 .program-filter-toolbar { display: flex; justify-content: flex-start; flex-wrap: wrap; gap: 16px 24px; margin: 20px 0 14px; }
 .program-editor .weekly-program-toggle { display: flex; flex-direction: row; align-items: center; gap: 10px; }
 .program-editor .weekly-program-toggle input { width: 18px; height: 18px; accent-color: #143260; }
@@ -129,7 +156,8 @@
 .exercise-library-choice > span { display: flex; align-items: center; min-height: 44px; color: #434d5b; font-size: 13px; }
 .coach-panel .exercise-library-choice select, .coach-panel .exercise-library-choice > button { height: 44px; margin: 0; box-sizing: border-box; }
 .exercise-library-choice > button { flex-shrink: 0; white-space: nowrap; }
-.exercise-editor > .coach-title h2 { margin: 0; }
+.exercise-editor > summary { cursor: pointer; font-weight: 700; color: #17365e; padding: 4px; }
+.exercise-editor[open] > summary { margin-bottom: 12px; }
 .coach-panel.admin-exercise-library { min-height: 0; padding: 0; }
 .admin-exercise-library .coach-content { width: 100%; max-width: none; margin: 0; box-sizing: border-box; }
 .program-editor input[type="file"]::file-selector-button { font: inherit; border: 1px solid #c9cfd8; border-radius: 5px; background: #edeff3; color: #171f2a; cursor: pointer; }
@@ -142,9 +170,27 @@
 .password-dialog .coach-primary { background: #143260; color: white; border-color: #143260; }
 .program-video-modal video { display: block; margin-inline: auto; max-height: 65vh; }
 .program-video-modal a { display: inline-block; margin-top: 12px; color: #143260; }
-.student-welcome { display: flex; align-items: center; justify-content: space-between; gap: 18px; padding: 28px; margin-bottom: 24px; background: #e4e8ee; border-radius: 18px; }
+.student-welcome { display: flex; align-items: center; justify-content: space-between; gap: 24px; padding: clamp(24px, 4vw, 42px); margin-bottom: 24px; background: radial-gradient(ellipse at top left, #267a9d 0, transparent 65%), linear-gradient(120deg, #1d548c, #142c50); color: white; border: 1px solid #32658d; border-radius: 24px; box-shadow: 0 12px 30px #173a731a; }
 .student-welcome h1 { margin-bottom: 10px; }
-.student-welcome p { margin: 0; color: #434d5b; }
+.student-welcome p { margin: 0; color: #d3e4f6; line-height: 1.9; }
+.student-welcome-side { display: grid; gap: 18px; flex-shrink: 0; }
+.student-welcome-side span, .student-welcome-side a { display: flex; align-items: center; justify-content: center; gap: 10px; }
+.student-welcome-side span { color: #deedff; font-size: .9rem; }
+.student-welcome-side a { padding: 12px 18px; border-radius: 12px; color: #18395d; background: #fff; text-decoration: none; font-weight: 800; }
+.student-welcome-side a:hover { background: #e2f2ff; }
+.student-panel .coach-stats > div { border-radius: 18px; border-color: #c9ddf3; background: linear-gradient(135deg, #fff, #edf5ff); box-shadow: 0 6px 20px #18396008; }
+.student-panel .coach-stats > div:nth-child(2) { border-color: #beded8; background: linear-gradient(135deg, #fff, #e8f7f3); }
+.student-panel .coach-stats > div:nth-child(3) { border-color: #d9cff1; background: linear-gradient(135deg, #fff, #f1edfc); }
+.student-panel .coach-stats dt { display: flex; align-items: center; gap: 12px; color: #294d76; font-weight: 700; }
+.student-panel .coach-stats dd { margin-top: 16px; font-size: 2.4rem; }
+.student-stat-icon { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; background: #dceaff; color: #275b9a; }
+.student-panel .coach-stats > div:nth-child(2) .student-stat-icon { background: #ccece3; color: #176957; }
+.student-panel .coach-stats > div:nth-child(3) .student-stat-icon { background: #e3daf8; color: #68479b; }
+.student-panel .coach-stats > div:nth-child(2) dd { color: #176957; }
+.student-panel .coach-stats > div:nth-child(3) dd { color: #68479b; }
+.student-panel > .coach-content > .coach-card { border-color: #d5e0ee; box-shadow: 0 5px 22px #19395706; border-radius: 18px; }
+.student-panel .student-progress { background: linear-gradient(120deg, #fff, #f3f8ff); }
+.student-panel .student-coaches span { background: #eaf3ff; border: 1px solid #cfdef2; color: #214f87; font-weight: 700; border-radius: 12px; }
 .student-welcome > span { white-space: nowrap; color: #434d5b; }
 .student-coaches { display: flex; gap: 12px; flex-wrap: wrap; }
 .student-coaches span { padding: 9px 16px; background: #edeff3; border-radius: 8px; }

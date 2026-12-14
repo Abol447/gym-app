@@ -18,7 +18,7 @@ export default function RegisterPage() {
     } catch (error) { setError(error.message); setBusy(false); }
   }
   return <main className="login-page" dir="rtl">
-    <section className="brand-panel"><a className="brand-mark" href="/" aria-label="صفحه اصلی"><img className="gym-logo" src="/gym-logo.png" alt="" /></a><div className="brand-copy"><h1>فضای تازه‌ای<br />برای مربی‌گری شما.</h1><p>شاگردها و برنامه‌های تمرینی را در پنل اختصاصی خود مدیریت کنید.</p></div><a className="register-back" href="/">بازگشت به صفحه اصلی ←</a></section>
+    <section className="brand-panel"><a className="brand-mark" href="/" aria-label="صفحه اصلی"><img className="gym-logo" src="/brand-logo.jpeg" alt="" /></a><div className="brand-copy"><h1>فضای تازه‌ای<br />برای مربی‌گری شما.</h1><p>شاگردها و برنامه‌های تمرینی را در پنل اختصاصی خود مدیریت کنید.</p></div><a className="register-back" href="/">بازگشت به صفحه اصلی ←</a></section>
     <section className="form-panel"><div className="form-shell"><header><span className="section-label">ثبت‌نام مربی</span><h2>از اینجا شروع کنید</h2><p>حساب مربی و پنل مدیریت شاگردان شما ساخته می‌شود.</p></header>
       <form className="register-form" onSubmit={submit}>
         <fieldset disabled={busy}>

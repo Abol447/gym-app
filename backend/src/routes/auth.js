@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { createHash, randomBytes, randomUUID } from 'node:crypto';
+import { createHash, randomBytes, randomInt, randomUUID } from 'node:crypto';
 import { sendSms } from '../services/sms.js';
 import { pool } from '../database/pool.js';
 import bcrypt from 'bcryptjs';
@@ -52,19 +52,21 @@ export function createAuthRouter(userRepository = { findUserByMobile }) {
                ON DUPLICATE KEY UPDATE token_hash=?,expires_at=DATE_ADD(UTC_TIMESTAMP(), INTERVAL 10 MINUTE)`,
               [user.id, hash, hash],
             );
-            const resetUrl = new URL('/forgot-password?reset=1', config.frontendUrl).href;
-            await sendSms(parsed.data.phone, `مربی من - کد بازیابی رمز (اعتبار ۱۰ دقیقه): ${code}\n${resetUrl}`);
+            const password = String(randomInt(1000, 10000));
+            const loginUrl = new URL('/login', config.frontendUrl).href;
+            await connection.execute('UPDATE users SET password_hash=? WHERE id=?', [await bcrypt.hash(password, 12), user.id]);
+            await sendSms(parsed.data.phone, `مربی من - رمز جدید ورود شما: ${password}\nورود به سایت: ${loginUrl}`);
           }
         }
       }
       await connection.commit();
       if (confirm) return res.status(400).json({ message: 'کد بازیابی نامعتبر است یا اعتبارش تمام شده است.' });
-      res.json({ message: 'اگر حساب فعالی با این شماره وجود داشته باشد، کد بازیابی پیامک می‌شود.' });
+      res.json({ message: 'اگر حساب فعالی با این شماره وجود داشته باشد، رمز جدید پیامک می‌شود.' });
     } catch (error) {
       await connection.rollback();
       if (!confirm && (error.status === 502 || error.status === 503)) {
         console.warn('Password recovery SMS failed:', error.status);
-        return res.json({ message: 'اگر حساب فعالی با این شماره وجود داشته باشد، کد بازیابی پیامک می‌شود.' });
+        return res.status(503).json({ message: 'ارسال پیامک انجام نشد. لطفاً دوباره تلاش کنید.' });
       }
       throw error;
     } finally { connection.release(); }

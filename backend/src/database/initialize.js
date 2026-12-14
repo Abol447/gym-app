@@ -111,6 +111,16 @@ const schemaStatements = [
 
 export async function initializeDatabase() {
   for (const statement of schemaStatements) await pool.query(statement);
+  const [supersetColumns] = await pool.query("SHOW COLUMNS FROM program_exercises LIKE 'superset'");
+  if (!supersetColumns.length) {
+    try { await pool.query('ALTER TABLE program_exercises ADD COLUMN superset SMALLINT UNSIGNED NULL'); }
+    catch (error) { if (error.code !== 'ER_DUP_FIELDNAME') throw error; }
+  }
+  const [supersetNotesColumns] = await pool.query("SHOW COLUMNS FROM program_exercises LIKE 'superset_notes'");
+  if (!supersetNotesColumns.length) {
+    try { await pool.query('ALTER TABLE program_exercises ADD COLUMN superset_notes TEXT NULL'); }
+    catch (error) { if (error.code !== 'ER_DUP_FIELDNAME') throw error; }
+  }
   const [startColumns] = await pool.query("SHOW COLUMNS FROM programs LIKE 'started_at'");
   if (!startColumns.length) {
     try { await pool.query('ALTER TABLE programs ADD COLUMN started_at TIMESTAMP NULL'); }

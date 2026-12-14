@@ -71,6 +71,7 @@ export default function ProgramEditor({ students, busy, onSubmit, initialProgram
     })) : [newExercise()],
     measurements: Object.fromEntries(measurementFields.map(([field]) => [field, (editing || sourceStudentAvailable ? initialProgram?.measurements?.[field] : null) ?? ''])),
   }));
+  const exerciseList = useRef(null);
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState('');
   const [durationDays, setDurationDays] = useState('');
@@ -102,6 +103,18 @@ export default function ProgramEditor({ students, busy, onSubmit, initialProgram
   function updateExercise(key, field, value) {
     setForm(current => ({ ...current, exercises: current.exercises.map(exercise =>
       exercise.key === key ? { ...exercise, [field]: value } : exercise) }));
+  }
+  function addSupersetExercise(key) {
+    setForm(current => {
+      const source = current.exercises.find(exercise => exercise.key === key);
+      const used = new Set(current.exercises.map(exercise => exercise.superset).filter(Boolean));
+      let group = source.superset || 1;
+      while (!source.superset && used.has(group)) group += 1;
+      const exercises = current.exercises.map(exercise => exercise.key === key ? { ...exercise, superset: group } : exercise);
+      const lastIndex = exercises.findLastIndex(exercise => exercise.superset === group);
+      exercises.splice(lastIndex + 1, 0, { ...newExercise(), superset: group, supersetNotes: source.supersetNotes || '', days: [...source.days], weeks: [...source.weeks] });
+      return { ...current, exercises };
+    });
   }
   function chooseLibraryExercise(key, id) {
     const selected = library.find(exercise => exercise.id === id);
@@ -224,8 +237,26 @@ export default function ProgramEditor({ students, busy, onSubmit, initialProgram
         </select></label>
         <p>برای هر حرکت، هفته‌های اجرای آن را انتخاب کنید. حرکات «همه هفته‌ها» در تمام دوره تکرار می‌شوند.</p>
       </div>}
-      {form.exercises.map((exercise, index) => <section key={exercise.key} className="exercise-editor">
-        <div className="coach-title"><h2>حرکت {index + 1}</h2>
+      <div ref={exerciseList}>
+      {form.exercises.map((exercise, index) => {
+        if (exercise.superset && form.exercises.findIndex(item => item.superset === exercise.superset) !== index) return null;
+        const members = exercise.superset ? form.exercises.filter(item => item.superset === exercise.superset) : [exercise];
+        return <div key={exercise.key} className={exercise.superset ? 'superset-group' : undefined}>
+        {exercise.superset && <>
+          <strong>سوپرست {Number(exercise.superset).toLocaleString('fa-IR')}</strong>
+          <label>توضیحات کلی نحوه انجام سوپرست<textarea maxLength={2000} value={exercise.supersetNotes || ''} onChange={event => {
+            const value = event.target.value;
+            setForm(current => ({ ...current, exercises: current.exercises.map(item =>
+              item.superset === exercise.superset ? { ...item, supersetNotes: value } : item) }));
+          }} /></label>
+        </>}
+        {members.map(member => {
+          const exercise = member;
+          const index = form.exercises.indexOf(member);
+          return <details open key={exercise.key} className="exercise-editor"
+        onInvalidCapture={event => { event.currentTarget.open = true; }}>
+        <summary>حرکت {Number(index + 1).toLocaleString('fa-IR')}{exercise.name && ` · ${exercise.name}`}{exercise.superset && ` · سوپرست ${Number(exercise.superset).toLocaleString('fa-IR')}`}</summary>
+        <div className="coach-title">
           <button type="button" disabled={form.exercises.length === 1} onClick={() => change('exercises', form.exercises.filter(item => item.key !== exercise.key))}>حذف حرکت</button>
         </div>
         <div className="exercise-library-choice">
@@ -274,10 +305,17 @@ export default function ProgramEditor({ students, busy, onSubmit, initialProgram
           <label>بارگذاری ویدئو (حداکثر ۱۰ مگابایت)<input type="file" accept="video/mp4,video/webm,video/quicktime" onChange={event => upload(exercise.key, event.target.files[0])} /></label>
         </div>
         {exercise.videoUrl && <p role="status">ویدئو به این حرکت پیوست شده است.</p>}
-      </section>)}
-      <button type="button" disabled={form.exercises.length >= 100} onClick={() => change('exercises', [...form.exercises, {
-        ...newExercise(), days: [...form.exercises.at(-1).days], weeks: [...form.exercises.at(-1).weeks],
-      }])}>+ افزودن حرکت</button>
+      </details>})}
+      <button type="button" disabled={form.exercises.length >= 100} onClick={() => addSupersetExercise(exercise.key)}>+ افزودن حرکت به سوپرست</button>
+      </div>})}
+      </div>
+      <button type="button" disabled={form.exercises.length >= 100} onClick={() => {
+        for (const card of exerciseList.current.querySelectorAll('details.exercise-editor')) card.open = false;
+        const previous = form.exercises.at(-1);
+        change('exercises', [...form.exercises, {
+          ...newExercise(), days: [...previous.days], weeks: [...previous.weeks],
+        }]);
+      }}>+ افزودن حرکت</button>
     </fieldset>
     {error && <p className="coach-feedback" role="alert">{error}</p>}
     {uploading && <p role="status">در حال بارگذاری ویدئو…</p>}

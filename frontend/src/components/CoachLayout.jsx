@@ -16,7 +16,7 @@ export default function CoachLayout({ children, user }) {
   const path = window.location.pathname.replace(/\/$/, '') || '/';
   return <div className="coach-shell" dir="rtl">
     <aside className="coach-sidebar">
-      <a className="coach-sidebar-brand" href="/coach"><img src="/gym-logo.png" alt="" /><span>مربی من<small>پنل مربی</small></span></a>
+      <a className="coach-sidebar-brand" href="/coach"><img src="/brand-logo.jpeg" alt="" /><span>مربی من<small>پنل مربی</small></span></a>
       <nav aria-label="منوی مربی">{links.map(([icon, label, href]) => {
         const active = path === href || (href === '/coach/programs/new' && /^\/coach\/programs\/[^/]+\/edit$/.test(path));
         return <a key={href} href={href} className={active ? 'active' : ''} aria-current={active ? 'page' : undefined}><InterfaceIcon name={icon} />{label}</a>;
