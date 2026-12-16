@@ -5,8 +5,8 @@ export function filterExercises(exercises, search) {
   const query = normalizeExerciseName(search);
   if (!query) return exercises;
   const words = query.split(' ');
-  return exercises.filter(({ name, notes }) => {
-    const text = normalizeExerciseName(name + ' ' + (notes ?? ''));
+  return exercises.filter(({ name }) => {
+    const text = normalizeExerciseName(name);
     return words.every(word => text.includes(word));
   });
 }

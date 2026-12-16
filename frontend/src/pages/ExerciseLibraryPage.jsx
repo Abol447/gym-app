@@ -7,7 +7,7 @@ import { filterExercises } from '../utils/exerciseName.js';
 import { VideoModal } from '../components/ProgramView.jsx';
 import './CoachDashboard.css';
 
-const emptyForm = { name: '', notes: '', videoUrl: '' };
+const emptyForm = { name: '', videoUrl: '' };
 export default function ExerciseLibraryPage({ user, admin = false }) {
   const { getExerciseLibrary, addLibraryExercise, updateLibraryExercise, uploadVideo } = admin ? adminApi : coachApi;
   const [exercises, setExercises] = useState([]);
@@ -69,7 +69,7 @@ export default function ExerciseLibraryPage({ user, admin = false }) {
       <button type="button" onClick={logout}>خروج از حساب</button>
     </header>
     <div className="coach-content">
-      <div className="coach-title"><h1>بانک مشترک حرکات</h1><a href={admin ? '/platform' : '/coach'}>بازگشت به داشبورد</a></div>
+      <div className="coach-title"><h1>بانک مشترک حرکات</h1><DashboardBackLink href={admin ? '/platform' : '/coach'} /></div>
       {error && <p className="coach-feedback" role="alert">{error}
         <button type="button" disabled={busy} onClick={() => { setError(''); setAttempt(value => value + 1); }}>بارگذاری بانک</button></p>}
       {notice && <SuccessToast key={notice}>{notice}</SuccessToast>}
@@ -78,7 +78,6 @@ export default function ExerciseLibraryPage({ user, admin = false }) {
         <form className="program-editor" onSubmit={submit}>
           <fieldset disabled={busy || loading}>
             <label>نام حرکت<input required maxLength={150} value={form.name} onChange={event => setForm({ ...form, name: event.target.value })} /></label>
-            <label>توضیحات حرکت<textarea maxLength={2000} value={form.notes} onChange={event => setForm({ ...form, notes: event.target.value })} /></label>
             <div className="coach-form">
               <label>لینک ویدئو<input dir="ltr" type={form.videoUrl.startsWith('/api/') ? 'text' : 'url'} maxLength={2000}
                 value={form.videoUrl} onChange={event => setForm({ ...form, videoUrl: event.target.value })} placeholder="https://…" /></label>
@@ -94,16 +93,16 @@ export default function ExerciseLibraryPage({ user, admin = false }) {
       </section>
       <section className="coach-card">
         <div className="coach-title"><h2>حرکات ذخیره‌شده</h2>
-          <label className="exercise-library-search">جست‌وجوی حرکت<input type="search" placeholder="نام یا توضیحات حرکت" value={search} onChange={event => setSearch(event.target.value)} /></label>
+          <label className="exercise-library-search">جست‌وجوی حرکت<input type="search" placeholder="نام حرکت" value={search} onChange={event => setSearch(event.target.value)} /></label>
         </div>
         {loading ? <p role="status">در حال دریافت بانک حرکات…</p> : !visible.length ? <p>حرکتی پیدا نشد.</p> :
           <div className="coach-table"><table>
-            <thead><tr><th scope="col">حرکت</th><th scope="col">توضیحات</th><th scope="col">ویدئو</th><th scope="col">عملیات</th></tr></thead>
+            <thead><tr><th scope="col">حرکت</th><th scope="col">ویدئو</th><th scope="col">عملیات</th></tr></thead>
             <tbody>{visible.map(exercise => <tr key={exercise.id}>
-              <th scope="row">{exercise.name}</th><td className="program-exercise-notes">{exercise.notes || '—'}</td>
+              <th scope="row">{exercise.name}</th>
               <td>{exercise.videoUrl ? <button type="button" onClick={() => setVideo({ name: exercise.name, url: admin ? exercise.videoUrl.replace('/api/coach/videos/', '/api/platform/exercises/videos/') : exercise.videoUrl })}>مشاهده ویدئو</button> : '—'}</td>
               <td>{exercise.canEdit && <button type="button" disabled={busy} onClick={() => {
-                setEditing(exercise); setForm({ name: exercise.name, notes: exercise.notes, videoUrl: exercise.videoUrl }); setNotice(''); setError('');
+                setEditing(exercise); setForm({ name: exercise.name, videoUrl: exercise.videoUrl }); setNotice(''); setError('');
                 window.scrollTo({ top: 0, behavior: 'smooth' });
               }}>ویرایش</button>}</td>
             </tr>)}</tbody>
@@ -115,3 +114,4 @@ export default function ExerciseLibraryPage({ user, admin = false }) {
   return <main>{content}</main>;
 }
 
+import DashboardBackLink from '../components/DashboardBackLink.jsx';

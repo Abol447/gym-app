@@ -1,4 +1,5 @@
 import React, { useEffect } from 'react';
+import SupplementsPage from './pages/SupplementsPage.jsx';
 import LandingPage from './pages/LandingPage.jsx';
 import LoginPage from './pages/LoginPage.jsx';
 import ForgotPasswordPage from './pages/ForgotPasswordPage.jsx';
@@ -6,6 +7,7 @@ import RegisterPage from './pages/RegisterPage.jsx';
 import PlatformDashboard from './pages/PlatformDashboard.jsx';
 import ReportsPage from './pages/ReportsPage.jsx';
 import CoachDashboard from './pages/CoachDashboard.jsx';
+import NutritionPage from './pages/NutritionPage.jsx';
 import StudentDashboard from './pages/StudentDashboard.jsx';
 import ExerciseLibraryPage from './pages/ExerciseLibraryPage.jsx';
 import CoachLayout from './components/CoachLayout.jsx';
@@ -57,7 +59,9 @@ export default function MainApp() {
   }
   const editMatch = path.match(/^\/coach\/programs\/([^/]+)\/edit$/);
   const copyId = path === '/coach/programs/new' ? new URLSearchParams(window.location.search).get('copy') : null;
-  if (path === '/coach' || path === '/coach/programs/new' || path === '/coach/exercises' || path === '/coach/reports' || editMatch) {
+  if (path === '/coach' || path === '/coach/supplements' || path === '/coach/nutrition' || path === '/coach/programs/new' || path === '/coach/exercises' || path === '/coach/reports' || editMatch) {
+    if (isCoach && path === '/coach/supplements') return <CoachLayout user={user}><SupplementsPage /></CoachLayout>;
+    if (isCoach && path === '/coach/nutrition') return <CoachLayout user={user}><NutritionPage /></CoachLayout>;
     if (isCoach && path === '/coach/reports') return <CoachLayout user={user}><ReportsPage /></CoachLayout>;
     if (isCoach && path === '/coach/exercises') return <CoachLayout user={user}><ExerciseLibraryPage user={user} /></CoachLayout>;
     if (isCoach) return <CoachLayout user={user}><CoachDashboard user={user} creating={path === '/coach/programs/new' || Boolean(editMatch)} editingId={editMatch?.[1]} copyId={copyId} /></CoachLayout>;

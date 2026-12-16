@@ -1,6 +1,8 @@
 import React from 'react';
 
 const paths = {
+  nutrition: 'M4 3v5a3 3 0 0 0 6 0V3 M7 3v18 M19 21V3c-3 2-5 5-5 9h5',
+  menu: 'M4 6h16 M4 12h16 M4 18h16',
   dashboard: 'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z',
   program: 'M6 3h9l4 4v14H5V3h1 M14 3v5h5 M12 11v6 M9 14h6',
   library: 'M3 8v8 M7 5v14 M17 5v14 M21 8v8 M7 12h10',

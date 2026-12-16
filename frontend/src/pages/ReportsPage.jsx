@@ -95,7 +95,7 @@ function ReportsPage() {
   }
   return <main className="coach-panel" dir="rtl">
     <header className="coach-header"><nav className="coach-header-nav"><a href="/coach">پنل مربی</a><a href="/coach/exercises">بانک حرکات</a><a href="/coach/reports" aria-current="page">گزارش‌ها</a></nav><button type="button" onClick={() => { clearSession(); window.location.replace('/login'); }}>خروج از حساب</button></header>
-    <div className="reports-page coach-content"><h1>گزارش‌های {user.name}</h1>
+    <div className="reports-page coach-content"><div className="coach-title"><h1>گزارش‌های {user.name}</h1><DashboardBackLink /></div>
       <form className="reports-filters" onSubmit={applyRange}>
         <button type="button" aria-pressed={activePreset === 1} onClick={() => preset(1)}>این ماه</button><button type="button" aria-pressed={activePreset === 3} onClick={() => preset(3)}>سه ماه اخیر</button>
         <PersianDatePicker label="از تاریخ (شمسی)" value={from} onChange={value => { setFrom(value); setActivePreset(null); }} />
@@ -132,3 +132,4 @@ function ReportsPage() {
 
 export default ReportsPage;
 
+import DashboardBackLink from '../components/DashboardBackLink.jsx';

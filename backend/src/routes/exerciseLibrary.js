@@ -11,7 +11,6 @@ import { canReadExerciseVideo, canUseExerciseVideo } from '../exerciseVideo.js';
 const directory = fileURLToPath(new URL('../../storage/videos/', import.meta.url));
 const schema = z.object({
   name: z.string().trim().min(1).max(150),
-  notes: z.string().trim().max(2000).default(''),
   videoUrl: z.string().trim().max(2000).default(''),
   revision: z.number().int().min(1).optional(),
 });
@@ -32,18 +31,18 @@ export function createExerciseLibraryRouter(role) {
   });
   router.get('/', async (req, res) => {
     const [exercises] = await pool.execute(
-      `SELECT e.id,e.name,e.notes,e.video_url AS videoUrl,e.revision,e.coach_id AS creatorId FROM exercise_library e
+      `SELECT e.id,e.name,e.video_url AS videoUrl,e.revision,e.coach_id AS creatorId FROM exercise_library e
        WHERE NOT EXISTS (SELECT 1 FROM exercise_library older WHERE older.name_key=e.name_key AND older.id<e.id)
        ORDER BY e.name,e.id`, [],
     );
     res.json({ exercises: exercises.map(exercise => ({
-      ...exercise, canEdit: exercise.creatorId === req.auth.sub || req.auth.role === 'superadmin', notes: exercise.notes || '', videoUrl: exercise.videoUrl || '', revision: Number(exercise.revision),
+      ...exercise, canEdit: exercise.creatorId === req.auth.sub || req.auth.role === 'superadmin', videoUrl: exercise.videoUrl || '', revision: Number(exercise.revision),
     })) });
   });
   async function save(req, res) {
     const parsed = schema.safeParse(req.body);
     if (!parsed.success) return res.status(400).json({ message: 'نام و اطلاعات حرکت را بررسی کنید.' });
-    const { name, notes, videoUrl, revision } = parsed.data;
+    const { name, videoUrl, revision } = parsed.data;
     const nameKey = normalizeName(name);
     if (!nameKey || nameKey.length > 150 || !await canUseExerciseVideo(videoUrl, req.auth)) {
       return res.status(400).json({ message: 'نام حرکت یا آدرس ویدئو معتبر نیست.' });
@@ -75,14 +74,14 @@ export function createExerciseLibraryRouter(role) {
         if (duplicate) { await connection.rollback(); return res.status(409).json({ message: 'این حرکت در بانک مشترک وجود دارد. آن را از فهرست انتخاب کنید.' }); }
       }
       if (editing) {
-        await connection.execute('UPDATE exercise_library SET name=?,name_key=?,notes=?,video_url=?,revision=revision+1 WHERE id=?',
-          [name, nameKey, notes, videoUrl || null, id]);
+        await connection.execute('UPDATE exercise_library SET name=?,name_key=?,video_url=?,revision=revision+1 WHERE id=?',
+          [name, nameKey, videoUrl || null, id]);
       } else {
-        await connection.execute('INSERT INTO exercise_library (id,coach_id,club_id,name,name_key,notes,video_url) VALUES (?,?,?,?,?,?,?)',
-          [id, req.auth.sub, req.auth.clubId, name, nameKey, notes, videoUrl || null]);
+        await connection.execute('INSERT INTO exercise_library (id,coach_id,club_id,name,name_key,video_url) VALUES (?,?,?,?,?,?)',
+          [id, req.auth.sub, req.auth.clubId, name, nameKey, videoUrl || null]);
       }
       await connection.commit();
-      res.status(editing ? 200 : 201).json({ exercise: { id, name, notes, videoUrl, canEdit: true, revision: editing ? revision + 1 : 1 } });
+      res.status(editing ? 200 : 201).json({ exercise: { id, name, videoUrl, canEdit: true, revision: editing ? revision + 1 : 1 } });
     } catch (error) { await connection.rollback(); throw error; }
     finally { connection.release(); }
   }

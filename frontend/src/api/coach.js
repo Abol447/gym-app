@@ -16,6 +16,16 @@ async function request(path = '', options = {}) {
 }
 
 export const getCoachDashboard = (signal) => request('', { signal });
+export const getSupplementPlan = (id, signal) => request('/supplements/' + id, { signal });
+export const saveSupplementPlan = (id, plan) => request('/supplements/' + id, {
+  method: 'PUT', body: JSON.stringify(Array.isArray(plan) ? { title: 'برنامه مکمل', items: plan.map(item => ({ name: item.name, amount: item.amount, instructions: item.timing })) } : plan),
+});
+export const getNutritionPlan = (id, signal) => request('/students/' + id + '/nutrition', { signal });
+export const requestMeasurements = id => request('/students/' + id + '/measurement-request', { method: 'POST' });
+export const deleteNutritionPlan = id => request('/students/' + id + '/nutrition', { method: 'DELETE' });
+export const saveNutritionPlan = (id, meals, validityDays, title) => request('/students/' + id + '/nutrition', {
+  method: 'PUT', body: JSON.stringify({ meals, validityDays, title }),
+});
 export const addCoachStudent = student => request('/students', { method: 'POST', body: JSON.stringify(student) });
 export const updateCoachStudent = (id, student) => request('/students/' + id, { method: 'PUT', body: JSON.stringify(student) });
 export const addProgram = (program) => request('/programs', { method: 'POST', body: JSON.stringify(program) });

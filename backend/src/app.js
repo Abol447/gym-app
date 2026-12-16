@@ -16,6 +16,7 @@ import { createExerciseLibraryRouter } from './routes/exerciseLibrary.js';
 import platformRouter from './routes/platform.js';
 import coachMembersRouter from './routes/coachMembers.js';
 import coachReportsRouter from './routes/coachReports.js';
+import supplementsRouter from './routes/supplements.js';
 
 export function createApp({ userRepository } = {}) {
   const app = express();
@@ -39,6 +40,7 @@ export function createApp({ userRepository } = {}) {
   app.use('/api/platform/exercises', createExerciseLibraryRouter('superadmin'));
   app.use('/api/coach/students', coachMembersRouter);
   app.use('/api/coach/reports', coachReportsRouter);
+  app.use('/api/coach/supplements', supplementsRouter);
   app.use('/api/admin/members', adminMembersRouter);
   app.use('/api/admin/coaches', adminCoachesRouter);
   app.use('/api/coach/exercises', createExerciseLibraryRouter('coach'));

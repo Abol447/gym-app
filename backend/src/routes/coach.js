@@ -28,6 +28,41 @@ router.use(authenticate, async (req, res, next) => {
   next();
 });
 
+async function requireActiveStudent(req, res, next) {
+  const { sub, clubId } = req.auth;
+  const [[student]] = await pool.execute(
+    `SELECT u.id FROM coach_students cs JOIN users u ON u.id=cs.student_id
+     WHERE cs.coach_id=? AND cs.student_id=? AND u.club_id=? AND u.status='active'`,
+    [sub, req.params.id, clubId],
+  );
+  if (!student) return res.status(404).json({ message: 'شاگرد فعال پیدا نشد.' });
+  next();
+}
+
+router.route('/students/:id/nutrition').all(requireActiveStudent).get(async (req, res) => {
+  const [[plan]] = await pool.execute(
+    'SELECT title,meals,GREATEST(0,DATEDIFF(valid_until,?)+1) AS remainingDays FROM nutrition_plans WHERE coach_id=? AND student_id=?',
+    [todayInTehran(), req.auth.sub, req.params.id],
+  );
+  res.json({ title: plan?.title || '', remainingDays: plan?.remainingDays ?? null, meals: typeof plan?.meals === 'string' ? JSON.parse(plan.meals) : plan?.meals || [] });
+}).put(async (req, res) => {
+  const parsed = z.object({ title: z.string().trim().min(1).max(150).optional(), meals: z.array(z.object({
+    title: z.string().trim().min(1).max(100),
+    instructions: z.string().trim().min(1).max(2000),
+    day: z.enum(['sat','sun','mon','tue','wed','thu','fri']).optional(),
+  })).min(1).max(84), validityDays: z.number().int().min(1).max(3650) }).safeParse(req.body);
+  if (!parsed.success) return res.status(400).json({ message: 'عنوان و دستور وعده‌ها را بررسی کنید.' });
+  await pool.execute(
+    `INSERT INTO nutrition_plans (coach_id,student_id,title,meals,valid_until,created_at) VALUES (?,?,?,?,DATE_ADD(?, INTERVAL ? DAY),CURRENT_TIMESTAMP)
+     ON DUPLICATE KEY UPDATE title=COALESCE(VALUES(title),title),meals=VALUES(meals),valid_until=VALUES(valid_until)`,
+    [req.auth.sub, req.params.id, parsed.data.title ?? null, JSON.stringify(parsed.data.meals), todayInTehran(), parsed.data.validityDays - 1],
+  );
+  res.json({ meals: parsed.data.meals });
+}).delete(async (req, res) => {
+  await pool.execute('DELETE FROM nutrition_plans WHERE coach_id=? AND student_id=?', [req.auth.sub, req.params.id]);
+  res.json({ ok: true });
+});
+
 router.get('/', async (req, res) => {
   const { sub, clubId } = req.auth;
   const [programs] = await pool.execute(
@@ -47,11 +82,12 @@ router.get('/', async (req, res) => {
        b.weight, b.chest_size AS chestSize,
        b.waist_size AS waistSize, b.measured_at AS measuredAt,
        b.height, b.arm_size AS armSize, b.hip_size AS hipSize,
-       b.thigh_size AS thighSize, b.calf_size AS calfSize
+       b.thigh_size AS thighSize, b.calf_size AS calfSize,
+       (SELECT mr.status FROM measurement_requests mr WHERE mr.coach_id=cs.coach_id AND mr.student_id=u.id) AS measurementRequestStatus
      FROM coach_students cs JOIN users u ON u.id=cs.student_id
      JOIN roles r ON r.id = u.role_id
      LEFT JOIN body_measurements b ON b.id=(
-       SELECT latest.id FROM body_measurements latest WHERE latest.student_id=u.id
+       SELECT latest.id FROM body_measurements latest WHERE latest.student_id=u.id AND latest.source <> 'program'
        ORDER BY latest.measured_at DESC, latest.id DESC LIMIT 1
      )
      WHERE cs.coach_id=? AND u.club_id = ? AND r.name = 'student'
@@ -66,7 +102,31 @@ router.get('/', async (req, res) => {
      WHERE p.coach_id=? AND coach.club_id=? AND u.club_id=? AND er.status='pending'
      ORDER BY er.requested_at, p.id`, [sub, clubId, clubId],
   );
-  res.json({ programs, eligibleStudents, extensionRequests });
+  const [nutritionPlans] = await pool.execute(
+    `SELECT np.student_id AS studentId,u.name AS studentName,np.title,np.meals,np.created_at AS createdAt,
+     DATE_FORMAT(np.valid_until,'%Y-%m-%d') AS validUntil,
+     CASE WHEN np.valid_until<? THEN 'completed' ELSE 'active' END AS status
+     FROM nutrition_plans np JOIN users u ON u.id=np.student_id
+     JOIN coach_students cs ON cs.student_id=u.id AND cs.coach_id=np.coach_id
+     WHERE np.coach_id=? AND u.club_id=? ORDER BY u.name,u.id`,
+    [todayInTehran(), sub, clubId],
+  );
+  const [supplementRows] = await pool.execute(`SELECT sp.student_id AS studentId,u.name AS studentName,sp.title,sp.items
+    FROM supplement_plans sp JOIN users u ON u.id=sp.student_id
+    JOIN coach_students cs ON cs.student_id=u.id AND cs.coach_id=sp.coach_id
+    WHERE sp.coach_id=? AND u.club_id=? ORDER BY u.name,u.id`, [sub, clubId]);
+  const supplementPlans = supplementRows.map(plan => ({ ...plan, items: (typeof plan.items === 'string' ? JSON.parse(plan.items) : plan.items).map(item => ({ ...item, instructions: item.instructions || item.timing || '' })) }));
+  res.json({ programs, eligibleStudents, extensionRequests, supplementPlans, nutritionPlans: nutritionPlans.map(plan => ({
+    ...plan, meals: typeof plan.meals === 'string' ? JSON.parse(plan.meals) : plan.meals,
+  })) });
+});
+
+router.post('/students/:id/measurement-request', requireActiveStudent, async (req, res) => {
+  await pool.execute(`INSERT INTO measurement_requests (coach_id,student_id,status,requested_at,completed_at)
+    VALUES (?,?,'pending',CURRENT_TIMESTAMP,NULL)
+    ON DUPLICATE KEY UPDATE requested_at=IF(status='pending',requested_at,CURRENT_TIMESTAMP),completed_at=NULL,status='pending'`,
+  [req.auth.sub, req.params.id]);
+  res.json({ message: 'درخواست ثبت مشخصات بدنی ارسال شد.' });
 });
 
 router.post('/programs/:id/extension', async (req, res) => {
@@ -113,7 +173,7 @@ const programSchema = z.object({
   notes: z.string().trim().max(5000).default(''),
   weekCount: z.number().int().min(1).max(52).nullable().default(null),
   revision: z.number().int().min(1).optional(),
-  measurements: measurementSchema.extend({ weight: z.number().positive().max(9999.99) }),
+  measurements: measurementSchema.optional(),
   exercises: z.array(z.object({
     sessionName: z.string().trim().max(100).default(''),
     name: z.string().trim().min(1).max(150),
@@ -121,8 +181,6 @@ const programSchema = z.object({
     repetitions: z.string().trim().min(1).max(100),
     restSeconds: z.coerce.number().int().min(0).max(3600),
     superset: z.number().int().min(1).max(100).nullable().default(null),
-    supersetNotes: z.string().trim().max(2000).nullable().default(''),
-    notes: z.string().trim().max(2000).default(''),
     videoUrl: z.string().max(2000).default(''),
     weeks: z.array(z.number().int().min(1).max(52)).max(52).default([])
       .transform(weeks => [...new Set(weeks)].sort((a, b) => a - b)),
@@ -141,7 +199,7 @@ async function saveProgram(req, res) {
   const parsed = programSchema.safeParse(req.body);
   if (!parsed.success) return res.status(400).json({ message: 'مشخصات برنامه، وزن فعلی شاگرد و روزهای حرکات را بررسی کنید.' });
   const { sub, clubId } = req.auth;
-  const { studentId, validUntil, title, notes, exercises, measurements, weekCount } = parsed.data;
+  const { studentId, validUntil, title, notes, exercises, weekCount } = parsed.data;
   for (const exercise of exercises) {
     if (!exercise.videoUrl) continue;
     if (!await canUseExerciseVideo(exercise.videoUrl, req.auth)) return res.status(400).json({ message: 'آدرس ویدئو معتبر نیست.' });
@@ -185,6 +243,17 @@ async function saveProgram(req, res) {
       await connection.rollback();
       return res.status(403).json({ message: 'این شاگرد فعال به شما تخصیص داده نشده است.' });
     }
+    let latestMeasurement;
+    if (!editing) {
+      [[latestMeasurement]] = await connection.execute(
+        `SELECT ${Object.entries(measurementColumns).map(([field, column]) => column + ' AS ' + field).join(',')}
+         FROM body_measurements WHERE student_id=? AND weight IS NOT NULL AND source <> 'program' ORDER BY measured_at DESC,id DESC LIMIT 1`, [studentId],
+      );
+      if (!latestMeasurement) {
+        await connection.rollback();
+        return res.status(400).json({ message: 'شاگرد باید ابتدا مشخصات بدنی خود را ثبت کند.' });
+      }
+    }
     if (editing) {
       await connection.execute(
         "UPDATE programs SET valid_until=?,started_at=IF(?,CURRENT_TIMESTAMP,started_at),status=IF(?,'active',status) WHERE id=?",
@@ -200,15 +269,9 @@ async function saveProgram(req, res) {
       await connection.execute('INSERT INTO programs (id,coach_id,student_id,valid_until,started_at) VALUES (?,?,?,?,CURRENT_TIMESTAMP)', [id, sub, studentId, validUntil]);
       await connection.execute('INSERT INTO program_details (program_id,title,notes,week_count) VALUES (?,?,?,?)', [id, title, notes, weekCount]);
     }
-    const [[snapshot]] = await connection.execute('SELECT measurement_id AS measurementId FROM program_measurements WHERE program_id=?', [id]);
-    if (snapshot) {
-      await connection.execute(
-        'UPDATE body_measurements SET ' + Object.values(measurementColumns).map(column => column + '=?').join(',') + ' WHERE id=?',
-        [...Object.keys(measurementColumns).map(field => measurements[field]), snapshot.measurementId],
-      );
-    } else {
+    if (!editing) {
       const [[owner]] = await connection.execute('SELECT name,mobile FROM users WHERE id=?', [studentId]);
-      const measurementId = await insertMeasurements(connection, studentId, measurements);
+      const measurementId = await insertMeasurements(connection, studentId, latestMeasurement, 'program');
       await connection.execute(
         'INSERT INTO program_measurements (program_id,measurement_id,student_name,student_mobile) VALUES (?,?,?,?)',
         [id, measurementId, owner.name, owner.mobile],
@@ -216,9 +279,9 @@ async function saveProgram(req, res) {
     }
     for (const [position, exercise] of exercises.entries()) {
       await connection.execute(
-        `INSERT INTO program_exercises (id,program_id,position,session_name,name,sets,repetitions,rest_seconds,notes,video_url,workout_days,workout_weeks,superset,superset_notes)
-         VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
-        [randomUUID(), id, position, exercise.sessionName, exercise.name, exercise.sets, exercise.repetitions, exercise.restSeconds, exercise.notes, exercise.videoUrl || null, JSON.stringify(exercise.days), JSON.stringify(exercise.weeks), exercise.superset, exercise.supersetNotes],
+        `INSERT INTO program_exercises (id,program_id,position,session_name,name,sets,repetitions,rest_seconds,video_url,workout_days,workout_weeks,superset)
+         VALUES (?,?,?,?,?,?,?,?,?,?,?,?)`,
+        [randomUUID(), id, position, exercise.sessionName, exercise.name, exercise.sets, exercise.repetitions, exercise.restSeconds, exercise.videoUrl || null, JSON.stringify(exercise.days), JSON.stringify(exercise.weeks), exercise.superset],
       );
     }
     await connection.commit();

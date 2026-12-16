@@ -24,15 +24,15 @@ export const measurementSchema = z.object({
   calfSize: size,
 });
 
-export async function insertMeasurements(connection, studentId, measurements) {
+export async function insertMeasurements(connection, studentId, measurements, source = 'legacy') {
   const id = randomUUID();
   const columns = Object.values(measurementColumns);
   const values = Object.keys(measurementColumns).map(field => measurements[field] ?? null);
   // Keep the latest snapshot unambiguous when two measurements are saved within one second.
   await connection.execute(
-    'INSERT INTO body_measurements (id,student_id,' + columns.join(',') + ',measured_at) VALUES (?,?,' +
-    columns.map(() => '?').join(',') + ',GREATEST(CURRENT_TIMESTAMP, COALESCE((SELECT DATE_ADD(previous.measured_at, INTERVAL 1 SECOND) FROM (SELECT MAX(measured_at) AS measured_at FROM body_measurements WHERE student_id=?) previous), CURRENT_TIMESTAMP)))',
-    [id, studentId, ...values, studentId],
+    'INSERT INTO body_measurements (id,student_id,' + columns.join(',') + ',source,measured_at) VALUES (?,?,' +
+    columns.map(() => '?').join(',') + ',?,GREATEST(CURRENT_TIMESTAMP, COALESCE((SELECT DATE_ADD(previous.measured_at, INTERVAL 1 SECOND) FROM (SELECT MAX(measured_at) AS measured_at FROM body_measurements WHERE student_id=?) previous), CURRENT_TIMESTAMP)))',
+    [id, studentId, ...values, source, studentId],
   );
   return id;
 }

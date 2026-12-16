@@ -67,6 +67,13 @@ const schemaStatements = [
     FOREIGN KEY (coach_id) REFERENCES users(id),
     FOREIGN KEY (student_id) REFERENCES users(id)
   ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci`,
+  `CREATE TABLE IF NOT EXISTS measurement_requests (
+    coach_id CHAR(36) NOT NULL, student_id CHAR(36) NOT NULL,
+    status ENUM('pending','completed') NOT NULL DEFAULT 'pending',
+    requested_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP, completed_at TIMESTAMP NULL,
+    PRIMARY KEY (coach_id, student_id),
+    FOREIGN KEY (coach_id) REFERENCES users(id), FOREIGN KEY (student_id) REFERENCES users(id)
+  ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci`,
   `CREATE TABLE IF NOT EXISTS program_details (
     program_id CHAR(36) PRIMARY KEY, title VARCHAR(150) NOT NULL, notes TEXT NULL,
     week_count SMALLINT UNSIGNED NULL,
@@ -78,7 +85,7 @@ const schemaStatements = [
     position INT UNSIGNED NOT NULL, session_name VARCHAR(100) NOT NULL,
     name VARCHAR(150) NOT NULL, sets INT UNSIGNED NOT NULL,
     repetitions VARCHAR(100) NOT NULL, rest_seconds INT UNSIGNED NOT NULL,
-    notes TEXT NULL, video_url VARCHAR(2000) NULL,
+    video_url VARCHAR(2000) NULL,
     workout_days JSON NULL,
     workout_weeks JSON NULL,
     FOREIGN KEY (program_id) REFERENCES programs(id) ON DELETE CASCADE,
@@ -98,7 +105,6 @@ const schemaStatements = [
     club_id CHAR(36) NOT NULL,
     name VARCHAR(150) NOT NULL,
     name_key VARCHAR(150) NOT NULL,
-    notes TEXT NULL,
     video_url VARCHAR(2000) NULL,
     revision INT UNSIGNED NOT NULL DEFAULT 1,
     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -111,14 +117,55 @@ const schemaStatements = [
 
 export async function initializeDatabase() {
   for (const statement of schemaStatements) await pool.query(statement);
+  const [sourceColumns] = await pool.query("SHOW COLUMNS FROM body_measurements LIKE 'source'");
+  if (!sourceColumns.length) {
+    try { await pool.query("ALTER TABLE body_measurements ADD COLUMN source VARCHAR(20) NOT NULL DEFAULT 'legacy'"); }
+    catch (error) { if (error.code !== 'ER_DUP_FIELDNAME') throw error; }
+  }
+  await pool.query(`CREATE TABLE IF NOT EXISTS supplement_plans (
+    coach_id CHAR(36) NOT NULL, student_id CHAR(36) NOT NULL, items JSON NOT NULL,
+    PRIMARY KEY (coach_id, student_id),
+    FOREIGN KEY (coach_id) REFERENCES users(id) ON DELETE CASCADE,
+    FOREIGN KEY (student_id) REFERENCES users(id) ON DELETE CASCADE
+  ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci`);
+  const [supplementTitle] = await pool.query("SHOW COLUMNS FROM supplement_plans LIKE 'title'");
+  if (!supplementTitle.length) {
+    try { await pool.query("ALTER TABLE supplement_plans ADD COLUMN title VARCHAR(150) NOT NULL DEFAULT 'برنامه مکمل'"); }
+    catch (error) { if (error.code !== 'ER_DUP_FIELDNAME') throw error; }
+  }
+  await pool.query(`CREATE TABLE IF NOT EXISTS nutrition_plans (
+    coach_id CHAR(36) NOT NULL, student_id CHAR(36) NOT NULL, meals JSON NOT NULL,
+    valid_until DATE NULL,
+    created_at TIMESTAMP NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (coach_id, student_id),
+    FOREIGN KEY (coach_id) REFERENCES users(id) ON DELETE CASCADE,
+    FOREIGN KEY (student_id) REFERENCES users(id) ON DELETE CASCADE
+  ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci`);
+  const [nutritionValidity] = await pool.query("SHOW COLUMNS FROM nutrition_plans LIKE 'valid_until'");
+  const [nutritionTitle] = await pool.query("SHOW COLUMNS FROM nutrition_plans LIKE 'title'");
+  if (!nutritionTitle.length) {
+    try { await pool.query('ALTER TABLE nutrition_plans ADD COLUMN title VARCHAR(150) NULL'); }
+    catch (error) { if (error.code !== 'ER_DUP_FIELDNAME') throw error; }
+  }
+  const [nutritionCreatedAt] = await pool.query("SHOW COLUMNS FROM nutrition_plans LIKE 'created_at'");
+  if (!nutritionCreatedAt.length) {
+    try { await pool.query('ALTER TABLE nutrition_plans ADD COLUMN created_at TIMESTAMP NULL DEFAULT NULL'); }
+    catch (error) { if (error.code !== 'ER_DUP_FIELDNAME') throw error; }
+  }
+  if (!nutritionValidity.length) {
+    try { await pool.query('ALTER TABLE nutrition_plans ADD COLUMN valid_until DATE NULL'); }
+    catch (error) { if (error.code !== 'ER_DUP_FIELDNAME') throw error; }
+  }
+  for (const table of ['program_exercises', 'exercise_library']) {
+    const [columns] = await pool.query("SHOW COLUMNS FROM ?? LIKE 'notes'", [table]);
+    if (columns.length) {
+      try { await pool.query('ALTER TABLE ?? DROP COLUMN notes', [table]); }
+      catch (error) { if (error.code !== 'ER_CANT_DROP_FIELD_OR_KEY') throw error; }
+    }
+  }
   const [supersetColumns] = await pool.query("SHOW COLUMNS FROM program_exercises LIKE 'superset'");
   if (!supersetColumns.length) {
     try { await pool.query('ALTER TABLE program_exercises ADD COLUMN superset SMALLINT UNSIGNED NULL'); }
-    catch (error) { if (error.code !== 'ER_DUP_FIELDNAME') throw error; }
-  }
-  const [supersetNotesColumns] = await pool.query("SHOW COLUMNS FROM program_exercises LIKE 'superset_notes'");
-  if (!supersetNotesColumns.length) {
-    try { await pool.query('ALTER TABLE program_exercises ADD COLUMN superset_notes TEXT NULL'); }
     catch (error) { if (error.code !== 'ER_DUP_FIELDNAME') throw error; }
   }
   const [startColumns] = await pool.query("SHOW COLUMNS FROM programs LIKE 'started_at'");

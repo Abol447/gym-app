@@ -1,7 +1,8 @@
 import SuccessToast from '../components/SuccessToast.jsx';
 import InterfaceIcon from '../components/InterfaceIcon.jsx';
 import React, { useEffect, useRef, useState } from 'react';
-import { getStudentDashboard, requestExtension } from '../api/student.js';
+import { getStudentDashboard, requestExtension, saveMeasurements } from '../api/student.js';
+import { measurementFields, emptyMeasurements } from '../utils/measurementFields.js';
 import { clearSession } from '../utils/authStorage.js';
 import ProgramView from '../components/ProgramView.jsx';
 import MeasurementChart from '../components/MeasurementChart.jsx';
@@ -23,7 +24,22 @@ export default function StudentDashboard({ user }) {
   const [attempt, setAttempt] = useState(0);
   const [requesting, setRequesting] = useState('');
   const [notice, setNotice] = useState('');
+  const [measurementForm, setMeasurementForm] = useState(emptyMeasurements);
+  const [measurementBusy, setMeasurementBusy] = useState(false);
+  const [measurementError, setMeasurementError] = useState('');
+  const [measurementsOpen, setMeasurementsOpen] = useState(false);
+  const measurementDialog = useRef(null);
+  const measurementTrigger = useRef(null);
+  useEffect(() => {
+    const dialog = measurementDialog.current;
+    if (!dialog) return;
+    if (measurementsOpen) dialog.showModal();
+    else if (dialog.open) { dialog.close(); measurementTrigger.current?.focus(); }
+  }, [measurementsOpen]);
   const [selected, setSelected] = useState(new URLSearchParams(window.location.search).get('program'));
+  const [programTab, setProgramTab] = useState(() => window.location.hash === '#student-nutrition' ? 'nutrition' : 'training');
+  const [nutritionCoachId, setNutritionCoachId] = useState(null);
+  const openNutrition = data?.nutritionPlans?.find(plan => plan.coach.id === nutritionCoachId && !plan.expired);
   const detail = useRef(null);
   useEffect(() => {
     const controller = new AbortController();
@@ -65,7 +81,9 @@ export default function StudentDashboard({ user }) {
     <header className="coach-header">
       <a href="/student">مربی من · پنل شاگرد</a>
       {data && !error && <nav className="student-quick-nav" aria-label="دسترسی سریع">
-        <a href="#student-programs">برنامه‌ها</a>
+        <a href="#student-programs" onClick={() => setProgramTab('training')}>برنامه‌ها</a>
+        <a href="#student-programs" onClick={() => setProgramTab('nutrition')}>برنامه غذایی</a>
+        <a href="#student-programs" onClick={() => setProgramTab('supplements')}>مکمل و ویتامین</a>
         <a href="#student-progress" onClick={() => setChartOpen(true)}>روند تغییرات</a>
         <a href="#student-coaches">مربی‌ها</a>
       </nav>}
@@ -74,7 +92,7 @@ export default function StudentDashboard({ user }) {
     <div className="coach-content">
       <div className="student-welcome">
         <div><h1>سلام، {data?.student.name || user.name}</h1><p>برنامه‌های تمرینی و روند تغییر اندازه‌های بدنی شما</p></div>
-        <div className="student-welcome-side"><span><InterfaceIcon name="calendar" />{date.format(new Date())}</span><a href="#student-programs">مشاهده برنامه‌های من <InterfaceIcon name="arrow" /></a></div>
+        <div className="student-welcome-side"><span><InterfaceIcon name="calendar" />{date.format(new Date())}</span><a href="#student-programs" onClick={() => setProgramTab('training')}>مشاهده برنامه‌های من <InterfaceIcon name="arrow" /></a></div>
       </div>
       {error && <div className="coach-feedback" role="alert">{error}
         <button type="button" onClick={() => setAttempt(value => value + 1)}>تلاش دوباره</button>
@@ -86,6 +104,29 @@ export default function StudentDashboard({ user }) {
           {[['همه برنامه‌ها', data.stats.total, 'program'], ['برنامه‌های فعال', data.stats.active, 'library'], ['برنامه‌های تکمیل‌شده', data.stats.completed, 'reports']]
             .map(([label, count, icon]) => <div key={label}><dt><span className="student-stat-icon"><InterfaceIcon name={icon} /></span>{label}</dt><dd>{number.format(count)}</dd></div>)}
         </dl>
+        <section id="student-measurements" className="coach-card">
+          <div className="student-measurement-action"><h2>مشخصات بدنی</h2><button ref={measurementTrigger} type="button" className={data.measurementRequests?.length ? 'measurement-request-button' : 'coach-primary'} aria-haspopup="dialog" onClick={() => { setMeasurementError(''); setMeasurementsOpen(true); }}>ثبت مشخصات بدنی</button></div>
+          {data.measurementRequests?.length > 0 && <p className="measurement-request-message" role="status">مربی به مشخصات بدنی شما نیاز دارد. درخواست از {data.measurementRequests.map(coach => coach.name).join('، ')}</p>}
+          <dialog ref={measurementDialog} className="student-measurement-modal" dir="rtl" aria-labelledby="measurement-modal-title" onCancel={event => { event.preventDefault(); if (!measurementBusy) setMeasurementsOpen(false); }}>
+          <div className="coach-title"><h2 id="measurement-modal-title">ثبت مشخصات بدنی</h2><button type="button" disabled={measurementBusy} onClick={() => setMeasurementsOpen(false)}>بستن</button></div>
+          <form className="program-editor" onSubmit={async event => {
+            event.preventDefault(); setMeasurementBusy(true); setMeasurementError('');
+            try {
+              await saveMeasurements(Object.fromEntries(Object.entries(measurementForm).map(([field, value]) => [field, value === '' ? null : Number(value)])));
+              setMeasurementForm(emptyMeasurements()); setMeasurementsOpen(false); setData(current => ({ ...current, measurementRequests: [] })); setNotice('مشخصات بدنی ثبت شد.'); setAttempt(value => value + 1);
+            } catch (err) { setMeasurementError(err.message); }
+            finally { setMeasurementBusy(false); }
+          }}>
+            <fieldset disabled={measurementBusy}>
+            {measurementError && <p className="coach-feedback" role="alert">{measurementError}</p>}
+            <div className="coach-form">{measurementFields.map(([field, label]) => <label key={field}>{label}
+              <input required type="number" min="0.01" max="9999.99" step="0.01" value={measurementForm[field]} onChange={event => setMeasurementForm(current => ({ ...current, [field]: event.target.value }))} />
+            </label>)}</div>
+            <button type="submit" className="coach-primary" disabled={measurementBusy}>{measurementBusy ? 'در حال ثبت…' : 'ثبت مشخصات بدنی'}</button>
+            </fieldset>
+          </form>
+          </dialog>
+        </section>
         <details id="student-progress" className="coach-card student-progress" open={chartOpen} onToggle={event => setChartOpen(event.currentTarget.open)}>
           <summary>روند تغییرات بدن</summary>
           {chartOpen && <MeasurementChart measurements={data.measurements} />}
@@ -95,7 +136,34 @@ export default function StudentDashboard({ user }) {
           {data.coaches.length ? <div className="student-coaches">{data.coaches.map(coach =>
             <span key={coach.id}>{coach.name}</span>)}</div> : <p>هنوز مربی فعالی برای شما ثبت نشده است.</p>}
         </section>
-        <section id="student-programs" className="coach-card student-section">
+        <div id="student-programs" className="student-section">
+          <div className="student-program-switch" role="group" aria-label="نوع برنامه">
+            <button type="button" aria-pressed={programTab === 'training'} onClick={() => setProgramTab('training')}>برنامه تمرینی</button>
+            <button type="button" aria-pressed={programTab === 'nutrition'} onClick={() => setProgramTab('nutrition')}>برنامه غذایی</button>
+            <button type="button" aria-pressed={programTab === 'supplements'} onClick={() => setProgramTab('supplements')}>مکمل و ویتامین</button>
+          </div>
+        {programTab === 'supplements' && <section className="coach-card student-supplement-plan"><h2>مکمل و ویتامین</h2>{!data.supplementPlans?.length && <p>هنوز برنامه مکملی برای شما ثبت نشده است.</p>}{data.supplementPlans?.map(plan => <article key={plan.coach.id}><h3>{plan.title} · {plan.coach.name}</h3><ul className="supplement-list">{plan.items.map((item, index) => <li key={index}><strong>{item.name}</strong>{item.amount && <span>{item.amount}</span>}<p>{item.instructions}</p></li>)}</ul></article>)}</section>}
+        {programTab === 'nutrition' && <section className="coach-card student-nutrition-plan" aria-label="برنامه غذایی">
+          <h2>برنامه غذایی</h2>
+          {!data.nutritionPlans?.length && <p>هنوز برنامه غذایی برای شما ثبت نشده است.</p>}
+          {data.nutritionPlans?.length > 0 && <div className="coach-table"><table>
+            <thead><tr><th scope="col">مربی</th><th scope="col">اعتبار تا</th><th scope="col">وضعیت</th><th scope="col">جزئیات</th></tr></thead>
+            <tbody>{data.nutritionPlans.map(({ coach, validUntil, expired }) => <tr key={coach.id}>
+              <th scope="row">{coach.name}</th>
+              <td>{validUntil ? date.format(new Date(validUntil)) : 'بدون تاریخ پایان'}</td>
+              <td><span className="coach-status" data-status={expired ? 'completed' : 'active'}>{expired ? 'پایان اعتبار' : 'فعال'}</span></td>
+              <td>{expired ? '—' : <button type="button" className="coach-primary" aria-expanded={openNutrition?.coach.id === coach.id} onClick={() =>
+                setNutritionCoachId(current => current === coach.id ? null : coach.id)
+              }>{openNutrition?.coach.id === coach.id ? 'بستن برنامه' : 'مشاهده برنامه'}</button>}</td>
+            </tr>)}</tbody>
+          </table></div>}
+          {openNutrition && <section className="nutrition-plan-details">
+            <h3>{openNutrition.title || 'برنامه غذایی'} · {openNutrition.coach.name}</h3>
+            <NutritionMeals key={openNutrition.coach.id} meals={openNutrition.meals} />
+          </section>}
+        </section>}
+        <div hidden={programTab !== 'training'}>
+        <section className="coach-card">
           <h2>برنامه‌های من</h2>
           {!data.programs.length ? <p>هنوز برنامه‌ای برای شما ثبت نشده است.</p> :
             <div className="coach-table"><table>
@@ -121,6 +189,8 @@ export default function StudentDashboard({ user }) {
           </div>}
         </section>
         <div ref={detail}>{selected && <ProgramView id={selected} student onClose={() => setSelected(null)} />}</div>
+        </div>
+        </div>
 
       </>}
     </div>
@@ -128,3 +198,4 @@ export default function StudentDashboard({ user }) {
   </main>;
 }
 
+import NutritionMeals from '../components/NutritionMeals.jsx';

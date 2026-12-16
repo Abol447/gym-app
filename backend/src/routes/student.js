@@ -5,7 +5,8 @@ import path from 'node:path';
 import { pool } from '../database/pool.js';
 import { authenticate } from '../middleware/authenticate.js';
 import { getProgramDetails } from '../repositories/programRepository.js';
-import { programStatusExpression } from '../programStatus.js';
+import { programStatusExpression, todayInTehran } from '../programStatus.js';
+import { measurementSchema, insertMeasurements } from '../measurements.js';
 
 const router = Router();
 router.use(authenticate, async (req, res, next) => {
@@ -48,11 +49,50 @@ router.get('/', async (req, res) => {
     `SELECT id,measured_at AS measuredAt,weight,height,arm_size AS armSize,
      chest_size AS chestSize,waist_size AS waistSize,hip_size AS hipSize,
      thigh_size AS thighSize,calf_size AS calfSize
-     FROM body_measurements WHERE student_id=? ORDER BY measured_at,id`, [req.auth.sub],
+     FROM body_measurements WHERE student_id=? AND source <> 'program' ORDER BY measured_at,id`, [req.auth.sub],
   );
-  res.json({ student: req.student, programs, coaches, measurements, stats, pagination: {
+  const [measurementRequests] = await pool.execute(
+    `SELECT c.id,c.name FROM measurement_requests mr JOIN coach_students cs ON cs.coach_id=mr.coach_id AND cs.student_id=mr.student_id
+     JOIN users c ON c.id=mr.coach_id WHERE mr.student_id=? AND mr.status='pending' AND c.club_id=? AND c.status='active'`,
+    [req.auth.sub, req.auth.clubId],
+  );
+  const [nutritionRows] = await pool.execute(
+    "SELECT coach_id AS coachId,title,meals,DATE_FORMAT(valid_until,'%Y-%m-%d') AS validUntil FROM nutrition_plans WHERE student_id=?", [req.student.id],
+  );
+  const nutritionPlans = coaches.flatMap(coach => {
+    const plan = nutritionRows.find(row => row.coachId === coach.id);
+    if (!plan) return [];
+    const expired = Boolean(plan.validUntil && plan.validUntil < todayInTehran());
+    const meals = expired ? [] : typeof plan.meals === 'string' ? JSON.parse(plan.meals) : plan.meals;
+    return [{ coach, title: plan.title, validUntil: plan.validUntil, expired, meals }];
+  });
+  const [supplementRows] = await pool.execute('SELECT coach_id AS coachId,title,items FROM supplement_plans WHERE student_id=?', [req.student.id]);
+  const supplementPlans = coaches.flatMap(coach => {
+    const plan = supplementRows.find(item => item.coachId === coach.id);
+    if (!plan) return [];
+    const items = typeof plan.items === 'string' ? JSON.parse(plan.items) : plan.items;
+    return [{ coach, title: plan.title, items: items.map(item => ({ ...item, instructions: item.instructions || item.timing || '' })) }];
+  });
+  res.json({ student: req.student, programs, coaches, measurements, measurementRequests, nutritionPlans, supplementPlans, stats, pagination: {
     page, pages: Math.ceil(stats.total / 20), total: stats.total,
   } });
+});
+
+router.post('/measurements', async (req, res) => {
+  const requiredSize = z.number().positive().max(9999.99);
+  const parsed = measurementSchema.extend({ weight: requiredSize, height: requiredSize, chestSize: requiredSize,
+    waistSize: requiredSize, armSize: requiredSize, hipSize: requiredSize, thighSize: requiredSize, calfSize: requiredSize }).safeParse(req.body);
+  if (!parsed.success) return res.status(400).json({ message: 'تمام اندازه‌های بدنی را وارد کنید.' });
+  const connection = await pool.getConnection();
+  try {
+    await connection.beginTransaction();
+    await connection.execute('SELECT id FROM users WHERE id=? FOR UPDATE', [req.auth.sub]);
+    await insertMeasurements(connection, req.auth.sub, parsed.data, 'student');
+    await connection.execute("UPDATE measurement_requests SET status='completed',completed_at=CURRENT_TIMESTAMP WHERE student_id=? AND status='pending'", [req.auth.sub]);
+    await connection.commit();
+    res.status(201).json({ message: 'مشخصات بدنی ثبت شد.' });
+  } catch (error) { await connection.rollback(); throw error; }
+  finally { connection.release(); }
 });
 
 router.get('/programs/:id', async (req, res) => {

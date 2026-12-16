@@ -1,6 +1,12 @@
 .coach-panel { min-height: 100vh; background: #f2f4f6; color: #171f2a; }
 .coach-header { position: sticky; top: 0; z-index: 20; display: flex; justify-content: space-between; align-items: center; padding: 18px max(5vw, 20px); background: rgba(19, 29, 45, .88); backdrop-filter: blur(12px); color: white; }
 .coach-content { width: min(1120px, 92%); margin: 0 auto; padding: 38px 0 56px; }
+.supplement-list { list-style: none; padding: 0; margin: 0; }
+.supplement-list li { padding: 18px 4px; border-bottom: 1px solid #dfe6f0; }
+.supplement-list li:last-child { border-bottom: 0; }
+.supplement-list strong, .supplement-list span { display: block; overflow-wrap: anywhere; }
+.supplement-list span { color: #536785; margin-top: 6px; }
+.supplement-list p { margin: 7px 0 0; line-height: 1.9; white-space: pre-wrap; overflow-wrap: anywhere; }
 .coach-content, .coach-card, .exercise-editor, .coach-form, .coach-table { min-width: 0; }
 .coach-header-nav, .coach-actions { flex-wrap: wrap; }
 .coach-panel input, .coach-panel select, .coach-panel textarea { max-width: 100%; }
@@ -10,6 +16,15 @@
 .coach-stats > div, .coach-card { background: white; border: 1px solid #dce0e6; border-radius: 16px; padding: 20px; }
 .coach-stats dt { color: #434d5b; }
 .coach-stats dd { margin: 8px 0 0; font-size: 2rem; font-weight: 800; color: #143260; }
+.coach-dashboard-stats > div { background: linear-gradient(145deg, #fff, #edf5ff); border-color: #ccddf3; }
+.coach-dashboard-stats > div:nth-child(2) { background: linear-gradient(145deg, #fff, #e8f7f3); border-color: #beded8; }
+.coach-dashboard-stats > div:nth-child(3) { background: linear-gradient(145deg, #fff, #f1edfc); border-color: #d9cff1; }
+.coach-dashboard-stats dt { display: flex; align-items: center; gap: 12px; font-weight: 700; }
+.coach-dashboard-stats dd { font-size: 2.4rem; }
+.coach-dashboard-stats > div:nth-child(2) :is(dd, .student-stat-icon) { color: #176957; }
+.coach-dashboard-stats > div:nth-child(3) :is(dd, .student-stat-icon) { color: #68479b; }
+.coach-dashboard-stats > div:nth-child(2) .student-stat-icon { background: #ccece3; }
+.coach-dashboard-stats > div:nth-child(3) .student-stat-icon { background: #e3daf8; }
 .coach-card { margin-bottom: 16px; }
 .coach-form { display: flex; align-items: end; flex-wrap: wrap; gap: 14px; }
 .coach-form label { display: grid; gap: 6px; flex: 1 1 195px; }
@@ -29,15 +44,26 @@
 
 .coach-header a { color: inherit; font-weight: 700; text-decoration: none; }
 .student-quick-nav { display: flex; flex-wrap: wrap; gap: 8px; }
-.student-quick-nav a { padding: 8px 10px; border-radius: 8px; font-size: .9rem; }
+.student-quick-nav a { padding: 8px 10px; border-radius: 8px; font-size: .9rem; white-space: nowrap; }
 .student-quick-nav a:hover, .student-quick-nav a:focus-visible { background: rgba(255, 255, 255, .16); }
 .student-progress, .student-section { scroll-margin-top: 220px; }
 .student-progress > summary { cursor: pointer; color: #143260; font-weight: 800; }
-.student-progress > .measurement-chart { margin: 16px 0 0; padding: 16px 0 0; border: 0; border-top: 1px solid #e6e8ec; border-radius: 0; }
+.student-progress > .measurement-chart { margin: 16px 0 0; padding: 20px clamp(12px, 2vw, 28px) 16px; border: 0; border-top: 1px solid #e6e8ec; border-radius: 0; }
 .student-progress .measurement-chart-heading h2 { display: none; }
 .coach-title { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; margin-bottom: 24px; }
 .coach-title h1 { margin: 0; }
 .coach-title a { color: #143260; font-weight: 700; }
+.dashboard-back-link { display: grid; place-items: center; width: 44px; height: 44px; border: 1px solid #c9d8ed; border-radius: 12px; background: #eaf1fb; }
+.dashboard-back-link:hover { background: #dbe8fa; }
+.dashboard-back-link-labeled { display: inline-flex; gap: 8px; width: auto; min-height: 44px; padding: 8px 14px; color: #173a73; font-size: 14px; font-weight: 600; text-decoration: none; }
+.coach-program-table table { border-collapse: separate; border-spacing: 0 8px; }
+.coach-program-table tbody td { background: #f3f6fc; border-block: 1px solid #e1e8f3; transition: background-color .15s ease; }
+.coach-program-table tbody tr:nth-child(even) td { background: #edf2fa; }
+.coach-program-table tbody tr:hover td { background: #e5edf9; }
+.coach-program-table tbody td:first-child { border-inline-start: 3px solid #c5a14a; border-start-start-radius: 9px; border-end-start-radius: 9px; }
+.coach-program-table tbody td:last-child { border-inline-end: 1px solid #e1e8f3; border-start-end-radius: 9px; border-end-end-radius: 9px; }
+.dashboard-back-link:focus-visible { outline: 2px solid #4177c7; outline-offset: 3px; }
+.dashboard-back-link .interface-icon { width: 22px; height: 22px; }
 .coach-title .coach-primary { padding: 8px 14px; border-radius: 8px; color: white; text-decoration: none; }
 .coach-student-list { display: grid; gap: 12px; }
 .coach-student-filters { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 18px; }
@@ -46,8 +72,20 @@
 .coach-student-list article { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; padding: 12px; border: 1px solid #dce0e6; border-radius: 10px; }
 .coach-student-list p { margin: 4px 0; }
 .coach-student-list a { padding: 9px 14px; border-radius: 8px; text-decoration: none; }
+.coach-student-list a.coach-program-edit { border: 1px solid #c9cfd8; background: white; }
 .program-editor fieldset { border: 1px solid #dce0e6; border-radius: 12px; padding: 18px; margin: 0 0 20px; min-width: 0; }
 .program-editor legend { font-weight: 700; padding: 0 8px; }
+.program-day-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 20px; }
+.coach-panel .program-day-tabs button { border-radius: 12px; font-weight: 700; background: #eaf1fb; color: #214f87; }
+.coach-panel .program-day-tabs button[aria-pressed="true"] { background: #173a73; border-color: #173a73; color: white; }
+.program-day-tabs span { font-size: .8rem; }
+.coach-panel .exercise-remove { display: grid; place-items: center; width: 36px; height: 36px; min-height: 36px; padding: 7px; color: #a43742; background: #fff3f4; border-color: #efcdd1; }
+.exercise-remove .interface-icon { width: 18px; height: 18px; }
+.exercise-editor > .coach-title { justify-content: flex-end; margin-bottom: 12px; }
+@media (max-width: 640px) {
+  .program-day-tabs { flex-wrap: nowrap; overflow-x: auto; max-width: 100%; padding-bottom: 8px; }
+  .program-day-tabs button { flex: 0 0 auto; white-space: nowrap; }
+}
 .program-editor label { display: grid; gap: 6px; margin-bottom: 12px; }
 .program-editor textarea { width: 100%; box-sizing: border-box; min-height: 85px; resize: vertical; font: inherit; padding: 10px; border: 1px solid #c9cfd8; border-radius: 8px; }
 .program-editor input, .program-editor select { width: 100%; min-width: 0; box-sizing: border-box; }
@@ -57,6 +95,12 @@
 .superset-group > label textarea { display: block; width: 100%; margin-top: 8px; }
 .exercise-editor .coach-form label { flex-basis: 145px; }
 .student-measurements { display: flex; gap: 20px; flex-wrap: wrap; }
+.student-measurement-action { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+.student-measurement-action h2 { margin: 0; }
+.coach-panel .measurement-request-button { background: #b83240; border-color: #b83240; color: white; font-weight: 700; }
+.measurement-request-message { color: #a52c39; margin-bottom: 0; line-height: 1.9; }
+.student-measurement-modal { width: min(680px, calc(100vw - 24px)); max-height: 88vh; overflow-y: auto; padding: clamp(18px, 3vw, 28px); border: 1px solid #dce0e6; border-radius: 18px; background: white; color: #17202d; font: inherit; }
+.student-measurement-modal::backdrop { background: rgba(15, 23, 42, .6); backdrop-filter: blur(4px); }
 .student-measurements dd { margin: 4px 0; }
 .previous-measurements { margin: 16px 0 24px; padding: 14px 16px; border: 1px solid #dce0e6; border-radius: 10px; background: #f8f9fa; }
 .previous-measurements summary { cursor: pointer; font-weight: 700; color: #143260; }
@@ -98,14 +142,20 @@
 .student-superset > summary { cursor: pointer; padding: 17px; color: #fff; background: linear-gradient(120deg, #173a73, #2864b5); font-size: 1.05rem; font-weight: 800; }
 .student-superset > summary span { color: #e2edff; font-size: .85rem; font-weight: 700; margin-inline-start: 10px; }
 .student-superset-content { padding: 0 16px 16px; }
-.student-superset-notes { white-space: pre-wrap; overflow-wrap: anywhere; padding: 12px 14px; border-radius: 10px; background: #fff3dc; color: #71410a; font-weight: 700; line-height: 1.8; }
 .student-exercise { padding: 16px; margin-top: 10px; border: 1px solid #cfdef2; border-inline-start: 4px solid #ff9a3c; border-radius: 12px; background: #fff; }
 .student-single-exercise .student-exercise { margin: 0; border: 0; border-inline-start: 4px solid #ff9a3c; }
-.student-exercise h4 { margin: 0 0 8px; color: #173a73; font-size: 1.08rem; font-weight: 800; line-height: 1.7; }
-.student-exercise p { margin: 6px 0; color: #334d6b; font-weight: 700; line-height: 1.8; }
+.student-superset .student-exercise { border-inline-start-color: #e34b55; }
+.student-exercise h4 { margin: 0 0 8px; color: #173a73; font-size: clamp(1.2rem, 3.5vw, 1.4rem); font-weight: 800; line-height: 1.7; }
+.student-exercise p { margin: 6px 0; color: #334d6b; font-size: 1.05rem; font-weight: 700; line-height: 1.8; }
+.student-exercise p bdi { font-size: 1.25rem; font-weight: 800; }
 .student-exercise-number { display: inline-grid; place-items: center; width: 29px; height: 29px; margin-inline-end: 8px; border-radius: 50%; background: #ffead5; color: #9a4800; font-size: .9rem; font-weight: 800; }
 .student-exercise-notes { white-space: pre-wrap; overflow-wrap: anywhere; }
-.student-exercise button { margin-top: 8px; }
+.student-exercise { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.student-exercise-info { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.student-panel .exercise-video-preview { position: relative; display: grid; place-items: center; flex: 0 0 clamp(80px, 20vw, 140px); width: clamp(80px, 20vw, 140px); aspect-ratio: 1; padding: 0; overflow: hidden; border: 1px solid #c8d9ef; border-radius: 12px; background: #193958; color: white; }
+.exercise-video-preview video { width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
+.exercise-preview-caption { position: absolute; bottom: 0; inset-inline: 0; padding: 4px; background: #10243dd9; color: white; font-size: .75rem; font-weight: 700; }
+.exercise-video-preview:focus-visible { outline: 3px solid #347be0; outline-offset: 3px; }
 .program-filter-toolbar { display: flex; justify-content: flex-start; flex-wrap: wrap; gap: 16px 24px; margin: 20px 0 14px; }
 .program-editor .weekly-program-toggle { display: flex; flex-direction: row; align-items: center; gap: 10px; }
 .program-editor .weekly-program-toggle input { width: 18px; height: 18px; accent-color: #143260; }
@@ -121,6 +171,7 @@
 .coach-program-actions .coach-program-edit { background: #d9e5f7; border-color: #bbcce5; color: #142f57; }
 .coach-panel .coach-program-actions .program-delete-button { background: #fff3f3; color: #962e2e; border-color: #e8bebe; }
 .coach-program-actions a:focus-visible { outline: 2px solid #143260; outline-offset: 3px; }
+.coach-panel .coach-program-actions .coach-program-view { min-inline-size: 76px; }
 .coach-program-mobile-actions { display: none; }
 @media (max-width: 1050px) {
   .coach-program-table table { min-width: 0; }
@@ -234,3 +285,17 @@
   .exercise-library-search { width: 100%; }
   .coach-panel .exercise-library-search input { flex: 1 1 auto; width: 0; }
 }
+.nutrition-dialog.coach-panel { min-height: 0; background: white; }
+.nutrition-meal { padding: 14px; margin-bottom: 12px; border: 1px solid #d5e0ee; border-radius: 12px; background: #f5f9ff; }
+.nutrition-meal h4 { margin: 0 0 8px; color: #173a73; }
+.nutrition-meal p { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.coach-panel .coach-program-actions button.coach-program-edit { background: #d9e5f7; border-color: #bbcce5; color: #142f57; }
+.student-program-switch { display: flex; gap: 8px; padding: 6px; margin-bottom: 14px; border-radius: 14px; background: #e5edf8; }
+.coach-panel .student-program-switch button { white-space: nowrap; flex-shrink: 0; }
+.coach-panel .student-program-switch { display: inline-flex; max-width: 100%; overflow-x: auto; padding: 4px; background: #f3f5f8; border: 1px solid #e1e6ee; border-radius: 12px; }
+.coach-panel .student-program-switch button { min-height: 40px; padding: 8px 18px; border-color: transparent; background: transparent; color: #536176; font-weight: 600; }
+.coach-panel .student-program-switch button[aria-pressed="true"] { background: #173a73; border-color: #173a73; color: white; box-shadow: 0 2px 6px rgba(23, 58, 115, .2); }
+.student-panel .student-program-switch button { flex: 1 0 auto; min-height: 44px; white-space: nowrap; font-weight: 700; color: #24466e; }
+.student-panel .student-program-switch button[aria-pressed="true"] { background: #173a73; border-color: #173a73; color: white; }
+.student-nutrition-plan .nutrition-meal { padding: 14px 4px; margin: 0; border: 0; border-bottom: 1px solid #d5e0ee; border-radius: 0; background: transparent; }
+.student-nutrition-plan .nutrition-meal:last-child { border-bottom: 0; }
