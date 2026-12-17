@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { getSupplementPlan, saveSupplementPlan } from '../api/coach.js';
 
-const fields = [['name', 'نام مکمل یا ویتامین', 100], ['amount', 'مقدار مصرف با واحد', 150], ['timing', 'زمان مصرف', 250]];
+const fields = [['name', 'نام مکمل یا ویتامین', 100], ['timing', 'توضیحات', 250]];
 
 export default function SupplementEditor({ student, onClose }) {
   const dialog = useRef(null);
@@ -22,7 +22,7 @@ export default function SupplementEditor({ student, onClose }) {
     setBusy(true);
     setError('');
     try {
-      await saveSupplementPlan(student.id, items.map(({ name, amount, timing }) => ({ name, amount, timing })));
+      await saveSupplementPlan(student.id, items.map(({ name, timing }) => ({ name, timing })));
       onClose(true);
     } catch (cause) {
       setError(cause.message);
@@ -51,7 +51,7 @@ export default function SupplementEditor({ student, onClose }) {
         </div>)}
         <div className="coach-actions">
           <button type="button" disabled={items.length >= 12} onClick={() => setItems(current =>
-            [...current, { key: crypto.randomUUID(), name: '', amount: '', timing: '' }])}>افزودن مورد</button>
+            [...current, { key: crypto.randomUUID(), name: '', timing: '' }])}>افزودن مورد</button>
           <button type="submit" className="coach-primary">{busy ? 'در حال ذخیره…' : 'ذخیره مکمل‌ها و ویتامین‌ها'}</button>
         </div>
       </fieldset>

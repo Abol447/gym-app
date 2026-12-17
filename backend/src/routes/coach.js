@@ -111,7 +111,7 @@ router.get('/', async (req, res) => {
      WHERE np.coach_id=? AND u.club_id=? ORDER BY u.name,u.id`,
     [todayInTehran(), sub, clubId],
   );
-  const [supplementRows] = await pool.execute(`SELECT sp.student_id AS studentId,u.name AS studentName,sp.title,sp.items
+  const [supplementRows] = await pool.execute(`SELECT sp.student_id AS studentId,u.name AS studentName,sp.title,sp.items,DATE_FORMAT(sp.valid_until,'%Y-%m-%d') AS validUntil
     FROM supplement_plans sp JOIN users u ON u.id=sp.student_id
     JOIN coach_students cs ON cs.student_id=u.id AND cs.coach_id=sp.coach_id
     WHERE sp.coach_id=? AND u.club_id=? ORDER BY u.name,u.id`, [sub, clubId]);

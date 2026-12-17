@@ -4,6 +4,9 @@ import React, { useState } from 'react';
 import { login } from '../api/auth.js';
 import { saveSession } from '../utils/authStorage.js';
 
+const normalizeDigits = value => value.replace(/[۰-۹٠-٩]/g, digit =>
+  String(digit.charCodeAt(0) - (digit >= '۰' ? 0x06f0 : 0x0660)));
+
 export default function LoginPage() {
   const [form, setForm] = useState({ phone: '', password: '' });
   const [status, setStatus] = useState({ loading: false, error: '', success: '' });
@@ -14,7 +17,7 @@ export default function LoginPage() {
   async function handleSubmit(event) {
     event.preventDefault(); setStatus({ loading: true, error: '', success: '' });
     try {
-      const data = await login(form);
+      const data = await login({ phone: normalizeDigits(form.phone), password: normalizeDigits(form.password) });
       saveSession(data.token, data.user);
       setStatus({ loading: false, error: '', success: `خوش آمدید، ${data.user.name}` });
       const destination = data.user.role?.name === 'superadmin' ? '/platform' : data.user.role?.name === 'admin'

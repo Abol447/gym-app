@@ -25,6 +25,7 @@ export default function CoachLayout({ children, user }) {
   return <div className="coach-shell coach-drawer-shell" dir="rtl">
     <header className="coach-drawer-header">
       <button type="button" aria-label="باز کردن منوی مربی" aria-expanded={menuOpen} aria-controls="coach-drawer" onClick={() => { sidebar.current.showModal(); setMenuOpen(true); }}><InterfaceIcon name="menu" /></button>
+      <nav className="coach-quick-links" aria-label="دسترسی سریع"><a href="/coach#coach-students">شاگردها</a><a href="/coach#coach-programs">برنامه‌ها</a></nav>
       <a href="/coach">مربی من · پنل مربی</a>
     </header>
     <dialog ref={sidebar} id="coach-drawer" className="coach-sidebar coach-drawer" aria-label="منوی مربی" onClose={() => setMenuOpen(false)} onClick={event => {

@@ -39,6 +39,8 @@ export default function StudentDashboard({ user }) {
   const [selected, setSelected] = useState(new URLSearchParams(window.location.search).get('program'));
   const [programTab, setProgramTab] = useState(() => window.location.hash === '#student-nutrition' ? 'nutrition' : 'training');
   const [nutritionCoachId, setNutritionCoachId] = useState(null);
+  const [supplementCoachId, setSupplementCoachId] = useState(null);
+  const openSupplement = data?.supplementPlans?.find(plan => plan.coach.id === supplementCoachId && !plan.expired);
   const openNutrition = data?.nutritionPlans?.find(plan => plan.coach.id === nutritionCoachId && !plan.expired);
   const detail = useRef(null);
   useEffect(() => {
@@ -142,7 +144,16 @@ export default function StudentDashboard({ user }) {
             <button type="button" aria-pressed={programTab === 'nutrition'} onClick={() => setProgramTab('nutrition')}>برنامه غذایی</button>
             <button type="button" aria-pressed={programTab === 'supplements'} onClick={() => setProgramTab('supplements')}>مکمل و ویتامین</button>
           </div>
-        {programTab === 'supplements' && <section className="coach-card student-supplement-plan"><h2>مکمل و ویتامین</h2>{!data.supplementPlans?.length && <p>هنوز برنامه مکملی برای شما ثبت نشده است.</p>}{data.supplementPlans?.map(plan => <article key={plan.coach.id}><h3>{plan.title} · {plan.coach.name}</h3><ul className="supplement-list">{plan.items.map((item, index) => <li key={index}><strong>{item.name}</strong>{item.amount && <span>{item.amount}</span>}<p>{item.instructions}</p></li>)}</ul></article>)}</section>}
+        {programTab === 'supplements' && <section className="coach-card student-supplement-plan"><h2>مکمل و ویتامین</h2>
+          {!data.supplementPlans?.length ? <p>هنوز برنامه مکملی برای شما ثبت نشده است.</p> : <div className="coach-table student-supplement-table"><table>
+            <thead><tr><th>برنامه</th><th>مربی</th><th>اعتبار تا</th><th>وضعیت</th><th>جزئیات</th></tr></thead>
+            <tbody>{data.supplementPlans.map(plan => <tr key={plan.coach.id}><th scope="row">{plan.title}</th><td>{plan.coach.name}</td>
+              <td>{plan.validUntil ? date.format(new Date(plan.validUntil + 'T12:00:00Z')) : 'بدون تاریخ پایان'}</td>
+              <td><span className="coach-status" data-status={plan.expired ? 'completed' : 'active'}>{plan.expired ? 'پایان اعتبار' : 'فعال'}</span></td>
+              <td>{plan.expired ? '—' : <button type="button" className="coach-primary" aria-expanded={openSupplement?.coach.id === plan.coach.id} onClick={() => setSupplementCoachId(current => current === plan.coach.id ? null : plan.coach.id)}>{openSupplement?.coach.id === plan.coach.id ? 'بستن برنامه' : 'مشاهده برنامه'}</button>}</td></tr>)}</tbody>
+          </table></div>}
+          {openSupplement && <section className="nutrition-plan-details"><h3>{openSupplement.title} · {openSupplement.coach.name}</h3><ul className="supplement-list student-supplement-items">{openSupplement.items.map((item, index) => <li key={index}><strong>{item.name}</strong><p>{item.instructions}</p></li>)}</ul></section>}
+        </section>}
         {programTab === 'nutrition' && <section className="coach-card student-nutrition-plan" aria-label="برنامه غذایی">
           <h2>برنامه غذایی</h2>
           {!data.nutritionPlans?.length && <p>هنوز برنامه غذایی برای شما ثبت نشده است.</p>}

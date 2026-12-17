@@ -17,6 +17,7 @@ async function request(path = '', options = {}) {
 
 export const getCoachDashboard = (signal) => request('', { signal });
 export const getSupplementPlan = (id, signal) => request('/supplements/' + id, { signal });
+export const deleteSupplementPlan = id => request('/supplements/' + id, { method: 'DELETE' });
 export const saveSupplementPlan = (id, plan) => request('/supplements/' + id, {
   method: 'PUT', body: JSON.stringify(Array.isArray(plan) ? { title: 'برنامه مکمل', items: plan.map(item => ({ name: item.name, amount: item.amount, instructions: item.timing })) } : plan),
 });

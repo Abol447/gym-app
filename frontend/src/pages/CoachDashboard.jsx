@@ -1,6 +1,6 @@
 import SuccessToast from '../components/SuccessToast.jsx';
 import React, { useEffect, useState } from 'react';
-import { addProgram, getProgram, updateCoachProgram, getCoachDashboard, setProgramStatus, deleteCoachProgram, deleteNutritionPlan, respondToExtension } from '../api/coach.js';
+import { addProgram, getProgram, updateCoachProgram, getCoachDashboard, setProgramStatus, deleteCoachProgram, deleteNutritionPlan, deleteSupplementPlan, respondToExtension } from '../api/coach.js';
 import { clearSession } from '../utils/authStorage.js';
 import './CoachDashboard.css';
 import ProgramEditor from '../components/ProgramEditor.jsx';
@@ -61,6 +61,11 @@ export default function CoachDashboard({ user, creating, editingId, copyId }) {
     const timer = setInterval(() => setAttempt(value => value + 1), 60000);
     return () => clearInterval(timer);
   }, [creating, busy]);
+  useEffect(() => {
+    if (!data || creating) return;
+    const target = window.location.hash.slice(1);
+    if (target === 'coach-students' || target === 'coach-programs') document.getElementById(target)?.scrollIntoView();
+  }, [Boolean(data), creating]);
 
   async function submit(form) {
     setBusy(true);
@@ -176,7 +181,7 @@ export default function CoachDashboard({ user, creating, editingId, copyId }) {
               <button disabled={busy} type="button" onClick={() => respond(request.programId, 'reject')}>رد درخواست</button></div>
           </article>)}</div>
         </section>}
-        {!creating && <section className="coach-card">
+        {!creating && <section id="coach-students" className="coach-card coach-quick-target">
           <div className="coach-title"><h2>شاگردان من</h2><button className="coach-primary" type="button" onClick={() => setStudentEditor({})}>افزودن شاگرد</button></div>
           {!students.length && <p>اولین شاگرد خود را اضافه کنید.</p>}
           {students.length > 0 && <div className="coach-student-filters">
@@ -201,7 +206,7 @@ export default function CoachDashboard({ user, creating, editingId, copyId }) {
             ? <ProgramEditor key={editingId || copyId || 'new'} students={editorStudents} initialProgram={editingProgram} editing={Boolean(editingId)} busy={busy} onSubmit={submit} />
             : <p>ابتدا از داشبورد یک شاگرد فعال اضافه کنید.</p>}
         </section>}
-        {!creating && <section className="coach-card">
+        {!creating && <section id="coach-programs" className="coach-card coach-quick-target">
           <h2>برنامه‌های شاگردان من</h2>
           <div className="student-program-switch" role="group" aria-label="نوع برنامه">
             {[['all', 'همه'], ['training', 'تمرینی'], ['nutrition', 'غذایی'], ['supplements', 'مکمل و ویتامین']].map(([value, label]) =>
@@ -277,9 +282,13 @@ export default function CoachDashboard({ user, creating, editingId, copyId }) {
               })}
               {(programFilter === 'all' || programFilter === 'supplements') && data.supplementPlans?.map(plan => {
                 const menuId = 'supplement-actions-' + plan.studentId;
-                const actions = <><button className="coach-program-view" type="button" aria-expanded={supplementPreview === plan.studentId} onClick={() => setSupplementPreview(current => current === plan.studentId ? null : plan.studentId)}>{supplementPreview === plan.studentId ? 'بستن' : 'مشاهده'}</button><a className="coach-program-edit" href={'/coach/supplements?studentId=' + plan.studentId}>ویرایش</a></>;
+                const actions = <><button className="coach-program-view" type="button" aria-expanded={supplementPreview === plan.studentId} onClick={() => setSupplementPreview(current => current === plan.studentId ? null : plan.studentId)}>{supplementPreview === plan.studentId ? 'بستن' : 'مشاهده'}</button><a className="coach-program-edit" href={'/coach/supplements?studentId=' + plan.studentId}>ویرایش</a><a className="coach-program-edit" href={'/coach/supplements?copy=' + plan.studentId}>کپی برنامه</a><button type="button" className="program-delete-button" onClick={async () => {
+                  if (!window.confirm('برنامه مکمل ' + plan.studentName + ' حذف شود؟')) return;
+                  try { await deleteSupplementPlan(plan.studentId); setSupplementPreview(null); setAttempt(value => value + 1); setNotice('برنامه مکمل حذف شد.'); }
+                  catch (error) { setError(error.message); }
+                }}>حذف برنامه</button></>;
                 return <tr key={'supplement-' + plan.studentId}>
-                <td>{plan.studentName}</td><td>{plan.title || 'مکمل و ویتامین'}</td><td>—</td><td>—</td><td><span className="coach-status" data-status="active">فعال</span></td>
+                <td>{plan.studentName}</td><td>{plan.title || 'مکمل و ویتامین'}</td><td>—</td><td>{plan.validUntil ? date.format(new Date(plan.validUntil + 'T12:00:00Z')) : '—'}</td><td><span className="coach-status" data-status={plan.validUntil && plan.validUntil < new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Tehran' }).format(new Date()) ? 'completed' : 'active'}>{plan.validUntil && plan.validUntil < new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Tehran' }).format(new Date()) ? 'پایان اعتبار' : 'فعال'}</span></td>
                 <td><div className="coach-program-actions">{actions}</div><div className="coach-program-mobile-actions"><button className="coach-program-menu-trigger" type="button" popoverTarget={menuId} aria-label="عملیات برنامه مکمل">⋯</button><div id={menuId} popover="auto" className="coach-program-menu coach-program-actions" onClick={event => { if (event.target.closest('button, a')) event.currentTarget.hidePopover(); }}>{actions}</div></div></td>
               </tr>;
               })}</tbody>
@@ -288,7 +297,7 @@ export default function CoachDashboard({ user, creating, editingId, copyId }) {
             <h3>برنامه غذایی {plan.studentName}</h3>
             <NutritionMeals meals={plan.meals} />
           </section>)}
-          {data.supplementPlans?.filter(plan => plan.studentId === supplementPreview).map(plan => <section key={plan.studentId}><h3>{plan.title} · {plan.studentName}</h3><ul className="supplement-list">{plan.items.map((item, index) => <li key={index}><strong>{item.name}</strong>{item.amount && <span>{item.amount}</span>}<p>{item.instructions}</p></li>)}</ul></section>)}
+          {data.supplementPlans?.filter(plan => plan.studentId === supplementPreview).map(plan => <section key={plan.studentId}><h3>{plan.title} · {plan.studentName}</h3><ul className="supplement-list">{plan.items.map((item, index) => <li key={index}><strong>{item.name}</strong><p>{item.instructions}</p></li>)}</ul></section>)}
         </section>}
       </>}
     </div>

@@ -133,6 +133,11 @@ export async function initializeDatabase() {
     try { await pool.query("ALTER TABLE supplement_plans ADD COLUMN title VARCHAR(150) NOT NULL DEFAULT 'برنامه مکمل'"); }
     catch (error) { if (error.code !== 'ER_DUP_FIELDNAME') throw error; }
   }
+  const [supplementValidity] = await pool.query("SHOW COLUMNS FROM supplement_plans LIKE 'valid_until'");
+  if (!supplementValidity.length) {
+    try { await pool.query('ALTER TABLE supplement_plans ADD COLUMN valid_until DATE NULL'); }
+    catch (error) { if (error.code !== 'ER_DUP_FIELDNAME') throw error; }
+  }
   await pool.query(`CREATE TABLE IF NOT EXISTS nutrition_plans (
     coach_id CHAR(36) NOT NULL, student_id CHAR(36) NOT NULL, meals JSON NOT NULL,
     valid_until DATE NULL,

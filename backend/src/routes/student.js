@@ -66,12 +66,13 @@ router.get('/', async (req, res) => {
     const meals = expired ? [] : typeof plan.meals === 'string' ? JSON.parse(plan.meals) : plan.meals;
     return [{ coach, title: plan.title, validUntil: plan.validUntil, expired, meals }];
   });
-  const [supplementRows] = await pool.execute('SELECT coach_id AS coachId,title,items FROM supplement_plans WHERE student_id=?', [req.student.id]);
+  const [supplementRows] = await pool.execute("SELECT coach_id AS coachId,title,items,DATE_FORMAT(valid_until,'%Y-%m-%d') AS validUntil FROM supplement_plans WHERE student_id=?", [req.student.id]);
   const supplementPlans = coaches.flatMap(coach => {
     const plan = supplementRows.find(item => item.coachId === coach.id);
     if (!plan) return [];
     const items = typeof plan.items === 'string' ? JSON.parse(plan.items) : plan.items;
-    return [{ coach, title: plan.title, items: items.map(item => ({ ...item, instructions: item.instructions || item.timing || '' })) }];
+    const expired = Boolean(plan.validUntil && plan.validUntil < todayInTehran());
+    return [{ coach, title: plan.title, validUntil: plan.validUntil, expired, items: expired ? [] : items.map(item => ({ ...item, instructions: item.instructions || item.timing || '' })) }];
   });
   res.json({ student: req.student, programs, coaches, measurements, measurementRequests, nutritionPlans, supplementPlans, stats, pagination: {
     page, pages: Math.ceil(stats.total / 20), total: stats.total,

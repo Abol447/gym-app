@@ -10,6 +10,7 @@ import { findUserByMobile } from '../repositories/userRepository.js';
 import { authenticate } from '../middleware/authenticate.js';
 
 const pin = z.string().regex(/^[0-9]{4}$/);
+const normalizeDigits = value => value.replace(/[۰-۹٠-٩]/g, digit => String('۰۱۲۳۴۵۶۷۸۹'.includes(digit) ? digit.charCodeAt(0) - 0x06f0 : digit.charCodeAt(0) - 0x0660));
 const loginSchema = z.object({
   phone: z.string().trim().regex(/^09\d{9}$/, 'شماره همراه باید ۱۱ رقم و با 09 شروع شود.'),
   password: z.string().min(4).max(72),
@@ -116,7 +117,7 @@ export function createAuthRouter(userRepository = { findUserByMobile }) {
 
   router.post('/login', async (req, res, next) => {
     try {
-  const parsed = loginSchema.safeParse(req.body);
+  const parsed = loginSchema.safeParse({ ...req.body, phone: typeof req.body?.phone === 'string' ? normalizeDigits(req.body.phone) : req.body?.phone });
 
   if (!parsed.success) {
     return res.status(400).json({
@@ -126,9 +127,9 @@ export function createAuthRouter(userRepository = { findUserByMobile }) {
   }
 
   const user = await userRepository.findUserByMobile(parsed.data.phone);
-  const passwordMatches = user
-    ? await bcrypt.compare(parsed.data.password, user.passwordHash)
-    : false;
+  const normalizedPassword = normalizeDigits(parsed.data.password);
+  const passwordMatches = user && (await bcrypt.compare(parsed.data.password, user.passwordHash)
+    || (normalizedPassword !== parsed.data.password && await bcrypt.compare(normalizedPassword, user.passwordHash)));
 
   if (!user || !passwordMatches || user.status !== 'active') {
     return res.status(401).json({ message: 'شماره همراه یا رمز عبور اشتباه است.' });
