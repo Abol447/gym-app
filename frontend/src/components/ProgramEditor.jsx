@@ -1,5 +1,5 @@
 import React, { useEffect, useId, useRef, useState } from 'react';
-import { getExerciseLibrary, addLibraryExercise, updateLibraryExercise, requestMeasurements } from '../api/coach.js';
+import { getExerciseLibrary, requestLibraryExercise, requestMeasurements } from '../api/coach.js';
 import { measurementFields, emptyMeasurements } from '../utils/measurementFields.js';
 import { weekdays } from '../utils/weekdays.js';
 import { todayInPersian, persianDateAfterDays, persianDateToISO } from '../utils/persianDate.js';
@@ -130,14 +130,8 @@ export default function ProgramEditor({ students, busy, onSubmit, initialProgram
     setLibraryError('');
     setLibraryNotice('');
     try {
-      const existing = bankByName.get(normalizeExerciseName(exercise.name));
-      const payload = {
-        name: exercise.name, videoUrl: exercise.videoUrl,
-        revision: existing?.revision,
-      };
-      const { exercise: saved } = existing ? await updateLibraryExercise(existing.id, payload) : await addLibraryExercise(payload);
-      setLibrary(current => existing ? current.map(item => item.id === saved.id ? saved : item) : [...current, saved]);
-      setLibraryNotice('حرکت «' + saved.name + '» در بانک ذخیره شد.');
+      await requestLibraryExercise(exercise.name);
+      setLibraryNotice('درخواست حرکت برای مدیریت ارسال شد.');
     } catch (error) {
       setLibraryError(error.message);
       setLibraryAttempt(value => value + 1);
@@ -256,11 +250,10 @@ export default function ProgramEditor({ students, busy, onSubmit, initialProgram
             onSelect={id => chooseLibraryExercise(exercise.key, id)} />
           {bankByName.has(normalizeExerciseName(exercise.name)) ? <>
             <span>این حرکت در بانک موجود است.</span>
-            {bankByName.get(normalizeExerciseName(exercise.name)).canEdit && (bankByName.get(normalizeExerciseName(exercise.name)).videoUrl !== exercise.videoUrl) &&
-              <button type="button" onClick={() => saveToBank(exercise)}>ثبت تغییرات در بانک</button>}
+
           </> :
             <button type="button" disabled={libraryLoading || Boolean(libraryError) || !normalizeExerciseName(exercise.name)}
-              onClick={() => saveToBank(exercise)}>افزودن این حرکت به بانک</button>}
+              onClick={() => saveToBank(exercise)}>درخواست افزودن حرکت</button>}
         </div>
         {weekly && <fieldset className="exercise-weekdays">
           <legend>هفته‌های اجرای این حرکت</legend>

@@ -117,6 +117,13 @@ const schemaStatements = [
 
 export async function initializeDatabase() {
   for (const statement of schemaStatements) await pool.query(statement);
+  await pool.query(`CREATE TABLE IF NOT EXISTS exercise_requests (
+    id CHAR(36) PRIMARY KEY,
+    coach_id CHAR(36) NOT NULL,
+    name VARCHAR(150) NOT NULL,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (coach_id) REFERENCES users(id) ON DELETE CASCADE
+  ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci`);
   const [sourceColumns] = await pool.query("SHOW COLUMNS FROM body_measurements LIKE 'source'");
   if (!sourceColumns.length) {
     try { await pool.query("ALTER TABLE body_measurements ADD COLUMN source VARCHAR(20) NOT NULL DEFAULT 'legacy'"); }

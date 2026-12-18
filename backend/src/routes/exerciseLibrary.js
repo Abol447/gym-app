@@ -32,7 +32,7 @@ export function createExerciseLibraryRouter(role) {
   router.get('/', async (req, res) => {
     const [exercises] = await pool.execute(
       `SELECT e.id,e.name,e.video_url AS videoUrl,e.revision,e.coach_id AS creatorId FROM exercise_library e
-       WHERE NOT EXISTS (SELECT 1 FROM exercise_library older WHERE older.name_key=e.name_key AND older.id<e.id)
+       ${role === 'superadmin' ? '' : 'WHERE NOT EXISTS (SELECT 1 FROM exercise_library older WHERE older.name_key=e.name_key AND older.id<e.id)'}
        ORDER BY e.name,e.id`, [],
     );
     res.json({ exercises: exercises.map(exercise => ({
@@ -85,8 +85,36 @@ export function createExerciseLibraryRouter(role) {
     } catch (error) { await connection.rollback(); throw error; }
     finally { connection.release(); }
   }
-  router.post('/', save);
+  if (role === 'coach') {
+    router.post('/requests', async (req, res) => {
+      const name = schema.shape.name.safeParse(req.body?.name);
+      if (!name.success) return res.status(400).json({ message: 'نام حرکت را بررسی کنید.' });
+      await pool.execute('INSERT INTO exercise_requests (id,coach_id,name) VALUES (?,?,?)',
+        [randomUUID(), req.auth.sub, name.data]);
+      res.status(201).json({ ok: true });
+    });
+  }
+  if (role === 'superadmin') {
+    router.post('/', save);
+    router.get('/requests', async (req, res) => {
+      const [requests] = await pool.execute(
+        `SELECT r.id,r.name,u.name AS coachName FROM exercise_requests r JOIN users u ON u.id=r.coach_id
+         WHERE NOT EXISTS (SELECT 1 FROM exercise_library e WHERE e.name=r.name)
+         ORDER BY r.created_at DESC,r.id`,
+      );
+      res.json({ requests });
+    });
+  }
   router.put('/:id', save);
+  if (role === 'superadmin') {
+    router.delete('/:id', async (req, res) => {
+      const id = z.uuid().safeParse(req.params.id);
+      if (!id.success) return res.status(400).json({ message: 'شناسه حرکت معتبر نیست.' });
+      const [result] = await pool.execute('DELETE FROM exercise_library WHERE id=?', [id.data]);
+      if (!result.affectedRows) return res.status(404).json({ message: 'حرکت پیدا نشد.' });
+      res.json({ ok: true });
+    });
+  }
   router.post('/videos', parseVideoUpload, saveVideoUpload);
   router.get('/videos/:filename', async (req, res) => {
     if (!await canReadExerciseVideo(req.params.filename, req.auth)) return res.status(404).json({ message: 'ویدئو پیدا نشد.' });

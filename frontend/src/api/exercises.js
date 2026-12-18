@@ -12,7 +12,9 @@ async function request(path = '', options = {}) {
 }
 const jsonOptions = (method, exercise) => ({ method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(exercise) });
 export const getExerciseLibrary = signal => request('', { signal });
+export const getExerciseRequests = signal => request('/requests', { signal });
 export const addLibraryExercise = exercise => request('', jsonOptions('POST', exercise));
+export const deleteLibraryExercise = id => request('/' + id, { method: 'DELETE' });
 export const updateLibraryExercise = (id, exercise) => request('/' + id, jsonOptions('PUT', exercise));
 export async function uploadVideo(file) {
   const body = new FormData();

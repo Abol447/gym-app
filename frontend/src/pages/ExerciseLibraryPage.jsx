@@ -9,8 +9,9 @@ import './CoachDashboard.css';
 
 const emptyForm = { name: '', videoUrl: '' };
 export default function ExerciseLibraryPage({ user, admin = false }) {
-  const { getExerciseLibrary, addLibraryExercise, updateLibraryExercise, uploadVideo } = admin ? adminApi : coachApi;
+  const { getExerciseLibrary, updateLibraryExercise, uploadVideo } = admin ? adminApi : coachApi;
   const [exercises, setExercises] = useState([]);
+  const [requests, setRequests] = useState([]);
   const [form, setForm] = useState(emptyForm);
   const [editing, setEditing] = useState(null);
   const [search, setSearch] = useState('');
@@ -28,22 +29,54 @@ export default function ExerciseLibraryPage({ user, admin = false }) {
     }).catch(error => {
       if (!controller.signal.aborted) setError(error.message);
     }).finally(() => { if (!controller.signal.aborted) setLoading(false); });
+    if (admin) adminApi.getExerciseRequests(controller.signal).then(result => {
+      if (!controller.signal.aborted) setRequests(result.requests);
+    }).catch(error => { if (!controller.signal.aborted) setError(error.message); });
     return () => controller.abort();
-  }, [attempt, getExerciseLibrary]);
+  }, [admin, attempt, getExerciseLibrary]);
   function reset() { setForm(emptyForm); setEditing(null); }
+  async function remove(exercise) {
+    if (!window.confirm('حرکت «' + exercise.name + '» از بانک حذف شود؟')) return;
+    setBusy(true);
+    setError('');
+    setNotice('');
+    try {
+      await adminApi.deleteLibraryExercise(exercise.id);
+      setExercises(current => current.filter(item => item.id !== exercise.id));
+      if (editing?.id === exercise.id) reset();
+      setNotice('حرکت از بانک حذف شد.');
+    } catch (error) { setError(error.message); }
+    finally { setBusy(false); }
+  }
+  function exportExercises() {
+    const records = exercises.map(({ name, videoUrl }) => ({ name, videoUrl }));
+    const url = URL.createObjectURL(new Blob([JSON.stringify(records, null, 2)], { type: 'application/json' }));
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'exercise-library.json';
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
   async function submit(event) {
     event.preventDefault();
     setBusy(true);
     setError('');
     setNotice('');
     try {
+      if (!admin && !editing) {
+        await coachApi.requestLibraryExercise(form.name);
+        reset();
+        setNotice('درخواست حرکت برای مدیریت ارسال شد.');
+        return;
+      }
       const payload = { ...form, revision: editing?.revision };
-      const result = editing ? await updateLibraryExercise(editing.id, payload) : await addLibraryExercise(payload);
+      const result = editing ? await updateLibraryExercise(editing.id, payload) : await adminApi.addLibraryExercise(payload);
       setExercises(current => editing
         ? current.map(item => item.id === result.exercise.id ? result.exercise : item)
         : [...current, result.exercise]);
       reset();
       setNotice('حرکت و ویدئوی آن در بانک ذخیره شد.');
+      if (admin) setAttempt(value => value + 1);
     } catch (error) { setError(error.message); }
     finally { setBusy(false); }
   }
@@ -73,19 +106,31 @@ export default function ExerciseLibraryPage({ user, admin = false }) {
       {error && <p className="coach-feedback" role="alert">{error}
         <button type="button" disabled={busy} onClick={() => { setError(''); setAttempt(value => value + 1); }}>بارگذاری بانک</button></p>}
       {notice && <SuccessToast key={notice}>{notice}</SuccessToast>}
+      {admin && <section className="coach-card">
+        <h2>درخواست‌های حرکت مربیان</h2>
+        {!requests.length && <p>درخواستی برای بررسی وجود ندارد.</p>}
+        <div className="coach-student-list">{requests.map(request => <article key={request.id}>
+          <div><strong>{request.name}</strong><p>{request.coachName}</p></div>
+          <button type="button" disabled={busy} onClick={() => {
+            setEditing(null);
+            setForm({ ...emptyForm, name: request.name });
+            document.getElementById('exercise-name')?.focus();
+          }}>آماده‌سازی برای ثبت</button>
+        </article>)}</div>
+      </section>}
       <section className="coach-card">
-        <h2>{editing ? 'ویرایش حرکت' : 'افزودن حرکت به بانک'}</h2>
+        <h2>{editing ? 'ویرایش حرکت' : admin ? 'افزودن حرکت به بانک' : 'درخواست حرکت جدید'}</h2>
         <form className="program-editor" onSubmit={submit}>
           <fieldset disabled={busy || loading}>
-            <label>نام حرکت<input required maxLength={150} value={form.name} onChange={event => setForm({ ...form, name: event.target.value })} /></label>
-            <div className="coach-form">
+            <label>نام حرکت<input id="exercise-name" required maxLength={150} value={form.name} onChange={event => setForm({ ...form, name: event.target.value })} /></label>
+            {(admin || editing) && <div className="coach-form">
               <label>لینک ویدئو<input dir="ltr" type={form.videoUrl.startsWith('/api/') ? 'text' : 'url'} maxLength={2000}
                 value={form.videoUrl} onChange={event => setForm({ ...form, videoUrl: event.target.value })} placeholder="https://…" /></label>
               <label>بارگذاری ویدئو (حداکثر ۱۰ مگابایت)<input key={editing?.id || 'new'} type="file" accept="video/mp4,video/webm,video/quicktime" onChange={event => upload(event.target.files[0])} /></label>
-            </div>
+            </div>}
             {form.videoUrl && <p>ویدئو به این حرکت پیوست شده است.</p>}
             <div className="coach-actions">
-              <button className="coach-primary" type="submit">{busy ? 'در حال ذخیره…' : editing ? 'ذخیره تغییرات' : 'ثبت در بانک'}</button>
+              <button className="coach-primary" type="submit">{busy ? 'در حال ارسال…' : editing ? 'ذخیره تغییرات' : admin ? 'ثبت در بانک' : 'ارسال درخواست به مدیریت'}</button>
               {editing && <button type="button" onClick={reset}>انصراف از ویرایش</button>}
             </div>
           </fieldset>
@@ -93,6 +138,7 @@ export default function ExerciseLibraryPage({ user, admin = false }) {
       </section>
       <section className="coach-card">
         <div className="coach-title"><h2>حرکات ذخیره‌شده</h2>
+          {admin && <button type="button" disabled={loading || busy || !exercises.length} onClick={exportExercises}>دانلود فهرست حرکات (JSON)</button>}
           <label className="exercise-library-search">جست‌وجوی حرکت<input type="search" placeholder="نام حرکت" value={search} onChange={event => setSearch(event.target.value)} /></label>
         </div>
         {loading ? <p role="status">در حال دریافت بانک حرکات…</p> : !visible.length ? <p>حرکتی پیدا نشد.</p> :
@@ -104,7 +150,8 @@ export default function ExerciseLibraryPage({ user, admin = false }) {
               <td>{exercise.canEdit && <button type="button" disabled={busy} onClick={() => {
                 setEditing(exercise); setForm({ name: exercise.name, videoUrl: exercise.videoUrl }); setNotice(''); setError('');
                 window.scrollTo({ top: 0, behavior: 'smooth' });
-              }}>ویرایش</button>}</td>
+              }}>ویرایش</button>}
+              {admin && <button type="button" disabled={busy || loading} onClick={() => remove(exercise)}>حذف حرکت</button>}</td>
             </tr>)}</tbody>
           </table></div>}
       </section>
