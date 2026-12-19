@@ -1,0 +1,86 @@
+.theme-toggle {
+  position: fixed;
+  inset: auto auto max(16px, env(safe-area-inset-bottom)) 16px;
+  z-index: 40;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid #637b9b;
+  border-radius: 50%;
+  background: #193456;
+  color: #fff;
+  box-shadow: 0 4px 16px #091a3840;
+  font-size: 24px;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --night-bg: #101723;
+  --night-card: #192537;
+  --night-raised: #22334a;
+  --night-text: #e8eef8;
+  --night-muted: #b7c8df;
+  --night-border: #41536d;
+  background: var(--night-bg);
+  color: var(--night-text);
+}
+
+[data-theme="dark"] :is(.public-home, .form-panel, .coach-panel, .coach-shell, .admin-layout, .admin-main, .admin-header) {
+  background: var(--night-bg);
+  color: var(--night-text);
+}
+
+[data-theme="dark"] :is(.coach-card, .coach-stats > div, .student-panel .coach-stats > div,
+  .student-panel .student-progress, .student-panel .student-exercise, .student-superset,
+  .student-single-exercise, .nutrition-meal, .exercise-editor, .superset-group,
+  .exercise-library-choice, .exercise-picker-panel, .previous-measurements, .weekly-program-settings,
+  .public-feature-grid article, .public-start, .public-faq details, .admin-stats > *,
+  .members-card, .chart-card, .admin-welcome, .reports-card, .reports-stats > *,
+  .member-modal, .program-video-modal, .nutrition-dialog.coach-panel, .persian-calendar, .coach-program-menu.coach-program-actions) {
+  background: var(--night-card);
+  color: var(--night-text);
+  border-color: var(--night-border);
+}
+
+[data-theme="dark"] :is(.coach-table th, .coach-table td, .coach-student-list article, .program-editor fieldset,
+  .members-table th, .members-table td, .public-features, .student-progress > .measurement-chart) {
+  border-color: var(--night-border);
+}
+
+[data-theme="dark"] :is(.coach-stats dt, .coach-stats dd, .coach-table th, .coach-table td,
+  .coach-dashboard-stats > div dd, .student-panel .coach-stats > div dd, .student-exercise h4,
+  .student-exercise p, .student-progress > summary, .previous-measurements summary,
+  .exercise-editor > summary, .coach-title a, .program-day-filter, .coach-student-filters label,
+  .public-feature-grid p, .public-panels p, .public-start p, .public-section-heading > p:last-child,
+  .form-shell h2, .form-shell label, .form-shell header p, .auth-switch, .mobile-brand,
+  .exercise-library-choice > span, .exercise-picker-panel small, .program-video-modal a) {
+  color: var(--night-text);
+}
+
+[data-theme="dark"] :is(.coach-panel, .form-panel, .admin-layout) :is(input, select, textarea) {
+  background-color: var(--night-bg);
+  color: var(--night-text);
+  border-color: var(--night-border);
+}
+
+[data-theme="dark"] :is(.coach-panel button, .coach-student-list a, .coach-program-actions .coach-program-edit,
+  .coach-panel .coach-program-actions button, .coach-panel .coach-program-actions button.coach-program-edit,
+  .dashboard-back-link, .coach-status, .coach-status[data-status=active], .student-program-switch,
+  .program-current-week, .exercise-picker-chevron, .persian-calendar-weekday,
+  .program-exercises-table tbody tr, .program-exercises-table thead th, .measurement-chart-summary > *,
+  .student-panel .student-coaches span) {
+  background: var(--night-raised);
+  color: var(--night-text);
+  border-color: var(--night-border);
+}
+
+[data-theme="dark"] :is(.coach-panel .coach-primary, .coach-panel button[aria-pressed="true"], .theme-toggle) {
+  background: #315d9a;
+  color: #fff;
+}
+
+[data-theme="dark"] :is(.coach-feedback, .coach-panel .program-delete-button, .coach-status[data-status=cancelled]) {
+  background: #48232c;
+  color: #ffd5db;
+  border-color: #824451;
+}
