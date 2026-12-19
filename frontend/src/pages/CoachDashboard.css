@@ -203,7 +203,10 @@
 .exercise-picker-trigger[aria-expanded="true"] .interface-icon { transform: rotate(180deg); }
 @media (prefers-reduced-motion: reduce) { .exercise-picker-chevron .interface-icon { transition: none; } }
 .exercise-picker-panel { position: absolute; z-index: 5; inset-inline: 0; top: calc(100% + 6px); padding: 8px; border: 1px solid #c9cfd8; border-radius: 12px; background: white; box-shadow: 0 8px 24px #172b4826; }
-.exercise-picker-panel ul { max-height: 220px; overflow-y: auto; list-style: none; margin: 6px 0 0; padding: 0; }
+.exercise-picker-panel ul { display: grid; gap: 8px; max-height: 220px; overflow-y: auto; list-style: none; margin: 10px 0 0; padding: 4px; }
+.coach-panel select.target-muscle-select { min-height: 44px; padding-block: 10px; padding-inline-start: 14px; border-radius: 10px; background-color: #f3f7fc; }
+.exercise-picker-panel .target-muscle-select { display: block; margin-top: 24px; }
+.exercise-library-filters { display: grid; gap: 24px; min-width: 0; }
 .coach-panel .exercise-picker-panel li button { display: flex; justify-content: space-between; gap: 8px; width: 100%; text-align: start; border-color: transparent; }
 .coach-panel .exercise-picker-panel li button:hover, .coach-panel .exercise-picker-panel li button[aria-pressed="true"] { background: #eaf0f8; }
 .exercise-picker-panel small { color: #434d5b; white-space: nowrap; }

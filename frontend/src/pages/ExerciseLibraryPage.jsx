@@ -168,8 +168,10 @@ export default function ExerciseLibraryPage({ user, admin = false }) {
         <div className="coach-title"><h2>حرکات ذخیره‌شده</h2>
           {admin && <button type="button" disabled={loading || busy || !exercises.length} onClick={exportExercises}>دانلود فهرست حرکات (JSON)</button>}
           {admin && <label>ورود گروهی حرکات (JSON) <input type="file" accept=".json,application/json" disabled={loading || busy} onChange={importExercises} /></label>}
-          <label className="exercise-library-search">جست‌وجوی حرکت<input type="search" placeholder="نام حرکت" value={search} onChange={event => setSearch(event.target.value)} /></label>
-          <TargetMuscleSelect exercises={exercises} value={muscle} onChange={setMuscle} />
+          <div className="exercise-library-filters">
+            <label className="exercise-library-search">جست‌وجوی حرکت<input type="search" placeholder="نام حرکت" value={search} onChange={event => setSearch(event.target.value)} /></label>
+            <TargetMuscleSelect exercises={exercises} value={muscle} onChange={setMuscle} />
+          </div>
         </div>
         {loading ? <p role="status">در حال دریافت بانک حرکات…</p> : !visible.length ? <p>حرکتی پیدا نشد.</p> :
           <div className="coach-table"><table>
