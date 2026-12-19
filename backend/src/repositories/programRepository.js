@@ -54,7 +54,9 @@ export async function getProgramDetails({ id, clubId, coachId, studentId }) {
   }
   return { ...program, revision: Number(program.revision), measurements: measurements || null, previousMeasurements,
     exercises: exercises.map(exercise => ({ ...exercise,
+      videoUrl: normalizeExerciseVideoUrl(exercise.videoUrl),
       days: typeof exercise.days === 'string' ? JSON.parse(exercise.days) : (exercise.days || []),
       weeks: typeof exercise.weeks === 'string' ? JSON.parse(exercise.weeks) : (exercise.weeks || []),
     })) };
 }
+import { normalizeExerciseVideoUrl } from '../exerciseVideo.js';

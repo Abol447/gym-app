@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import { pool } from '../database/pool.js';
 import { authenticate } from '../middleware/authenticate.js';
-import { canReadExerciseVideo, canUseExerciseVideo } from '../exerciseVideo.js';
+import { canReadExerciseVideo, canUseExerciseVideo, normalizeExerciseVideoUrl } from '../exerciseVideo.js';
 
 const directory = fileURLToPath(new URL('../../storage/videos/', import.meta.url));
 const targetMusclesSchema = z.array(z.string().trim().min(1).max(80)).max(20)
@@ -40,13 +40,15 @@ export function createExerciseLibraryRouter(role) {
     );
     res.json({ exercises: exercises.map(exercise => ({
       ...exercise, targetMuscles: typeof exercise.targetMuscles === 'string' ? JSON.parse(exercise.targetMuscles) : exercise.targetMuscles || [],
-      canEdit: exercise.creatorId === req.auth.sub || req.auth.role === 'superadmin', videoUrl: exercise.videoUrl || '', revision: Number(exercise.revision),
+      canEdit: exercise.creatorId === req.auth.sub || req.auth.role === 'superadmin',
+      videoUrl: normalizeExerciseVideoUrl(exercise.videoUrl) || '', revision: Number(exercise.revision),
     })) });
   });
   async function save(req, res) {
     const parsed = schema.safeParse(req.body);
     if (!parsed.success) return res.status(400).json({ message: 'نام و اطلاعات حرکت را بررسی کنید.' });
-    const { name, videoUrl, revision, targetMuscles } = parsed.data;
+    const { name, revision, targetMuscles } = parsed.data;
+    const videoUrl = normalizeExerciseVideoUrl(parsed.data.videoUrl);
     const musclesJson = targetMuscles ? JSON.stringify(targetMuscles) : null;
     const nameKey = normalizeName(name);
     if (!nameKey || nameKey.length > 150 || !await canUseExerciseVideo(videoUrl, req.auth)) {
@@ -116,7 +118,7 @@ export function createExerciseLibraryRouter(role) {
         if (!nameKey || nameKey.length > 150 || !await canUseExerciseVideo(exercise.videoUrl, req.auth)) {
           return res.status(400).json({ message: 'نام یا آدرس ویدئو در ردیف ' + (index + 1) + ' معتبر نیست.' });
         }
-        entries.push({ ...exercise, nameKey, row: index + 1 });
+        entries.push({ ...exercise, videoUrl: normalizeExerciseVideoUrl(exercise.videoUrl), nameKey, row: index + 1 });
       }
 
       const connection = await pool.getConnection();

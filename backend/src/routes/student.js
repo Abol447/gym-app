@@ -138,12 +138,13 @@ router.get('/programs/:id/videos/:filename', async (req, res) => {
   const [[video]] = await pool.execute(
     `SELECT e.id FROM program_exercises e JOIN programs p ON p.id=e.program_id
      JOIN users student ON student.id=p.student_id JOIN users coach ON coach.id=p.coach_id
-     WHERE p.id=? AND p.student_id=? AND student.club_id=? AND coach.club_id=? AND e.video_url=?
+     WHERE p.id=? AND p.student_id=? AND student.club_id=? AND coach.club_id=? AND e.video_url IN (?,?)
      AND (${programStatusExpression()}) <> 'completed' LIMIT 1`,
-    [id, req.auth.sub, req.auth.clubId, req.auth.clubId, '/api/coach/videos/' + filename],
+    [id, req.auth.sub, req.auth.clubId, req.auth.clubId, ...exerciseVideoReferences(filename)],
   );
   if (!video) return res.status(404).json({ message: 'ویدئو پیدا نشد.' });
   res.sendFile(path.join(fileURLToPath(new URL('../../storage/videos/', import.meta.url)), filename));
 });
 
 export default router;
+import { exerciseVideoReferences } from '../exerciseVideo.js';
