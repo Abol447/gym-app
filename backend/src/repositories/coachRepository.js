@@ -108,8 +108,8 @@ export async function createCoach({ clubId, name, mobile, password }) {
 
   await pool.execute(
     `INSERT INTO users
-       (id, club_id, role_id, name, mobile, password_hash, status)
-     VALUES (?, ?, ?, ?, ?, ?, 'active')`,
+       (id, club_id, role_id, name, mobile, password_hash, status, coach_access_until)
+     VALUES (?, ?, ?, ?, ?, ?, 'active', UTC_TIMESTAMP())`,
     [id, clubId, role.id, name, mobile, passwordHash],
   );
 

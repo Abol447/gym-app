@@ -12,7 +12,7 @@ test('reports enforce admin access, validate dates and scope queries to the club
   const original = pool.execute;
   const queries = [];
   pool.execute = async (sql, params) => {
-    if (sql.includes('u.status,r.name AS role')) return [[{ status: 'active', role: params[0].replace('-user', '') }]];
+    if (sql.includes('u.status,r.name AS role')) return [[{ status: 'active', role: params[0].replace('-user', ''), coachAccessActive: 1 }]];
     queries.push({ sql, params }); return [[]];
   };
   try {

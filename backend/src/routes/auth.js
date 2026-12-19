@@ -92,11 +92,16 @@ export function createAuthRouter(userRepository = { findUserByMobile }) {
       password: pin,
       name: z.string().trim().min(2).max(150),
       clubName: z.string().trim().max(150).optional(),
+      trialCode: z.string().trim().max(50).optional(),
     }).safeParse(req.body);
     if (!parsed.success) return res.status(400).json({ message: 'نام، شماره همراه و رمز ۴ رقمی را بررسی کنید.' });
     let connection;
     try {
-      const { name, phone, password } = parsed.data;
+      const { name, phone, password, trialCode } = parsed.data;
+      if (trialCode && trialCode.toUpperCase() !== coachTrialCode) {
+        return res.status(400).json({ message: 'کد اعتبار رایگان معتبر نیست.' });
+      }
+      const days = trialCode ? coachTrialDays : 0;
       const passwordHash = await bcrypt.hash(password, 12);
       connection = await pool.getConnection();
       await connection.beginTransaction();
@@ -104,9 +109,13 @@ export function createAuthRouter(userRepository = { findUserByMobile }) {
       const clubId = randomUUID();
       const id = randomUUID();
       await connection.execute('INSERT INTO clubs(id,name) VALUES (?,?)', [clubId, name]);
-      await connection.execute('INSERT INTO users(id,club_id,role_id,name,mobile,password_hash) VALUES (?,?,?,?,?,?)', [id, clubId, role.id, name, phone, passwordHash]);
-      const token = jwt.sign({ sub: id, clubId, role: 'coach' }, config.jwtSecret, { expiresIn: config.jwtExpiresIn });
+      await connection.execute(
+        'INSERT INTO users(id,club_id,role_id,name,mobile,password_hash,coach_access_until) VALUES (?,?,?,?,?,?,DATE_ADD(UTC_TIMESTAMP(), INTERVAL ? DAY))',
+        [id, clubId, role.id, name, phone, passwordHash, days],
+      );
       await connection.commit();
+      if (!days) return res.status(201).json({ message: 'حساب ساخته شد. مدیر سامانه باید اعتبار پنل شما را فعال کند.' });
+      const token = jwt.sign({ sub: id, clubId, role: 'coach' }, config.jwtSecret, { expiresIn: config.jwtExpiresIn });
       res.status(201).json({ token, user: { id, clubId, name, phone, role: { id: role.id, name: 'coach' } } });
     } catch (error) {
       if (connection) await connection.rollback();
@@ -133,6 +142,9 @@ export function createAuthRouter(userRepository = { findUserByMobile }) {
 
   if (!user || !passwordMatches || user.status !== 'active') {
     return res.status(401).json({ message: 'شماره همراه یا رمز عبور اشتباه است.' });
+  }
+  if (user.role.name === 'coach' && user.coachAccessActive === 0) {
+    return res.status(403).json({ message: coachAccessExpiredMessage });
   }
 
   const token = jwt.sign(
@@ -162,3 +174,4 @@ export function createAuthRouter(userRepository = { findUserByMobile }) {
 
 export default createAuthRouter();
 
+import { coachTrialCode, coachTrialDays, coachAccessExpiredMessage } from '../coachAccess.js';

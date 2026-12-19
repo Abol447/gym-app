@@ -1,6 +1,9 @@
 import React from 'react';
 
 const paths = {
+  sun: 'M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0Z M12 2v2 M12 20v2 M2 12h2 M20 12h2 M5 5l1.5 1.5 M17.5 17.5 19 19 M19 5l-1.5 1.5 M6.5 17.5 5 19',
+  moon: 'M20.9 13.3A9 9 0 1 1 10.7 3.1a7 7 0 0 0 10.2 10.2Z',
+  feedback: 'M4 4h16v12H9l-5 4V4 M8 8h8 M8 12h5',
   nutrition: 'M4 3v5a3 3 0 0 0 6 0V3 M7 3v18 M19 21V3c-3 2-5 5-5 9h5',
   menu: 'M4 6h16 M4 12h16 M4 18h16',
   dashboard: 'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z',

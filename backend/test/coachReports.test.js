@@ -10,7 +10,7 @@ test('coach reports validate dates and scope every query to the authenticated co
   const original = pool.execute;
   const queries = [];
   pool.execute = async (sql, params) => {
-    if (sql.includes('u.status,r.name AS role')) return [[{ status: 'active', role: params[0] }]];
+    if (sql.includes('u.status,r.name AS role')) return [[{ status: 'active', role: params[0], coachAccessActive: 1 }]];
     queries.push({ sql, params });
     return [[]];
   };

@@ -46,10 +46,31 @@
 .public-role-list p { margin: 0; font-size: 14px; }
 .public-start { background: #dae2ed; border-radius: 22px; padding: 40px; display: flex; justify-content: space-between; align-items: center; gap: 30px; }
 .public-start p:last-child { margin-bottom: 0; }
-.public-faq { max-width: 850px; padding-block: 85px; }
-.public-faq details { border-bottom: 1px solid #d7dbe2; padding: 20px 0; }
-.public-faq summary { cursor: pointer; font-weight: 600; }
-.public-faq details p { color: #626870; font-size: 14px; line-height: 2.1; }
+.public-trial-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 16px;
+  width: min(1240px, calc(100% - 36px));
+  margin: 0 auto 24px;
+  padding: clamp(18px, 4vw, 32px);
+  border: 1px solid #456581;
+  border-radius: 20px;
+  background: linear-gradient(120deg, #17375d, #20504e);
+}
+.public-home .public-trial-banner { color: #f0f9ff; }
+.public-trial-banner:hover { border-color: #9cebd4; }
+.public-trial-banner strong { font-size: clamp(1.05rem, 3vw, 1.45rem); }
+.public-trial-banner bdi { padding: 5px 14px; border: 1px dashed #9cebd4; border-radius: 8px; color: #b6f5e1; font: 800 1.25rem monospace; }
+.public-trial-banner span { font-weight: 700; }
+.public-faq { padding-block: clamp(48px, 7vw, 85px); }
+.public-faq details { margin-top: 12px; border: 1px solid #d5dfec; border-radius: 14px; background: #fff; }
+.public-faq summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 20px; cursor: pointer; font-weight: 700; list-style: none; }
+.public-faq summary::-webkit-details-marker { display: none; }
+.public-faq summary::after { content: ''; width: 8px; height: 8px; flex: none; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(45deg); }
+.public-faq details[open] summary::after { transform: rotate(225deg); }
+.public-faq details p { margin: 0; padding: 0 20px 18px; color: #4a586d; font-size: 14px; line-height: 2.1; }
 .public-footer { display: flex; align-items: center; justify-content: space-between; gap: 22px; border-top: 1px solid #d7dbe2; padding-block: 30px; font-size: 13px; }
 .public-footer p { color: #626870; }
 .register-form fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }

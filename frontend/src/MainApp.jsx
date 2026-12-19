@@ -41,8 +41,9 @@ export default function MainApp() {
   const isCoach = Boolean(token && user?.role?.name === 'coach');
   const isPlatformAdmin = Boolean(token && user?.role?.name === 'superadmin');
   if (isPlatformAdmin && path === '/platform/exercises') return <ExerciseLibraryPage user={user} admin />;
+  if (isPlatformAdmin && path === '/platform/feedback') return <PlatformFeedbackPage />;
   if (isPlatformAdmin) return <PlatformDashboard user={user} />;
-  if (path === '/platform') { window.location.replace('/login'); return null; }
+  if (path === '/platform' || path === '/platform/feedback') { window.location.replace('/login'); return null; }
   const isStudent = Boolean(token && user?.role?.name === 'student');
   if (path === '/admin' || path.startsWith('/admin/')) {
     window.location.replace(isCoach ? '/coach' : '/login');
@@ -59,7 +60,8 @@ export default function MainApp() {
   }
   const editMatch = path.match(/^\/coach\/programs\/([^/]+)\/edit$/);
   const copyId = path === '/coach/programs/new' ? new URLSearchParams(window.location.search).get('copy') : null;
-  if (path === '/coach' || path === '/coach/supplements' || path === '/coach/nutrition' || path === '/coach/programs/new' || path === '/coach/exercises' || path === '/coach/reports' || editMatch) {
+  if (path === '/coach' || path === '/coach/feedback' || path === '/coach/supplements' || path === '/coach/nutrition' || path === '/coach/programs/new' || path === '/coach/exercises' || path === '/coach/reports' || editMatch) {
+    if (isCoach && path === '/coach/feedback') return <CoachLayout user={user}><CoachFeedbackPage /></CoachLayout>;
     if (isCoach && path === '/coach/supplements') return <CoachLayout user={user}><SupplementsPage /></CoachLayout>;
     if (isCoach && path === '/coach/nutrition') return <CoachLayout user={user}><NutritionPage /></CoachLayout>;
     if (isCoach && path === '/coach/reports') return <CoachLayout user={user}><ReportsPage /></CoachLayout>;
@@ -77,3 +79,4 @@ export default function MainApp() {
   if (path === '/register') return <RegisterPage />;
   return <LandingPage />;
 }
+import { CoachFeedbackPage, PlatformFeedbackPage } from './pages/FeedbackPage.jsx';

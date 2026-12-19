@@ -63,6 +63,14 @@ router.route('/students/:id/nutrition').all(requireActiveStudent).get(async (req
   res.json({ ok: true });
 });
 
+router.post('/feedback', async (req, res) => {
+  const parsed = z.object({ message: z.string().trim().min(1).max(2000) }).safeParse(req.body);
+  if (!parsed.success) return res.status(400).json({ message: 'متن پیام باید بین ۱ تا ۲۰۰۰ نویسه باشد.' });
+  await pool.execute('INSERT INTO coach_feedback (id,coach_id,message) VALUES (?,?,?)',
+    [randomUUID(), req.auth.sub, parsed.data.message]);
+  res.status(201).json({ message: 'پیام شما برای مدیریت ارسال شد.' });
+});
+
 router.get('/', async (req, res) => {
   const { sub, clubId } = req.auth;
   const [programs] = await pool.execute(

@@ -306,3 +306,5 @@
 .student-panel .student-program-switch button[aria-pressed="true"] { background: #173a73; border-color: #173a73; color: white; }
 .student-nutrition-plan .nutrition-meal { padding: 14px 4px; margin: 0; border: 0; border-bottom: 1px solid #d5e0ee; border-radius: 0; background: transparent; }
 .student-nutrition-plan .nutrition-meal:last-child { border-bottom: 0; }
+.coach-credit-form { align-items: center; margin-top: 6px; flex-wrap: nowrap; }
+.coach-credit-form input { width: 76px; }

@@ -11,6 +11,7 @@ const links = [
   ['program', 'ایجاد برنامه', '/coach/programs/new'],
   ['library', 'بانک حرکات', '/coach/exercises'],
   ['reports', 'گزارش‌ها', '/coach/reports'],
+  ['feedback', 'انتقادات و پیشنهادات', '/coach/feedback'],
 ];
 
 export default function CoachLayout({ children, user }) {

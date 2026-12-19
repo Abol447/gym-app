@@ -16,6 +16,7 @@ async function request(path = '', options = {}) {
 }
 
 export const getCoachDashboard = (signal) => request('', { signal });
+export const sendCoachFeedback = message => request('/feedback', { method: 'POST', body: JSON.stringify({ message }) });
 export const getSupplementPlan = (id, signal) => request('/supplements/' + id, { signal });
 export const deleteSupplementPlan = id => request('/supplements/' + id, { method: 'DELETE' });
 export const saveSupplementPlan = (id, plan) => request('/supplements/' + id, {

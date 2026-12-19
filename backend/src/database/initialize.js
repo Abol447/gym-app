@@ -117,6 +117,22 @@ const schemaStatements = [
 
 export async function initializeDatabase() {
   for (const statement of schemaStatements) await pool.query(statement);
+  await pool.query(`CREATE TABLE IF NOT EXISTS coach_feedback (
+    id CHAR(36) PRIMARY KEY,
+    coach_id CHAR(36) NOT NULL,
+    message TEXT NOT NULL,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    INDEX coach_feedback_created (created_at,id),
+    FOREIGN KEY (coach_id) REFERENCES users(id) ON DELETE CASCADE
+  ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci`);
+  const [coachAccessColumns] = await pool.query("SHOW COLUMNS FROM users LIKE 'coach_access_until'");
+  if (!coachAccessColumns.length) {
+    try { await pool.query('ALTER TABLE users ADD COLUMN coach_access_until DATETIME NULL'); }
+    catch (error) { if (error.code !== 'ER_DUP_FIELDNAME') throw error; }
+  }
+  await pool.query(`UPDATE users u JOIN roles r ON r.id=u.role_id
+    SET u.coach_access_until=DATE_ADD(UTC_TIMESTAMP(), INTERVAL 30 DAY)
+    WHERE r.name='coach' AND u.coach_access_until IS NULL`);
   const [muscleColumns] = await pool.query("SHOW COLUMNS FROM exercise_library LIKE 'target_muscles'");
   if (!muscleColumns.length) {
     try { await pool.query('ALTER TABLE exercise_library ADD COLUMN target_muscles JSON NULL'); }
@@ -254,8 +270,8 @@ export async function initializeDatabase() {
   ]);
   const passwordHash = await bcrypt.hash(config.demoPassword, 12);
   await pool.execute(
-    `INSERT INTO users (id, club_id, role_id, name, mobile, password_hash, status)
-     VALUES (?, ?, ?, ?, ?, ?, 'active')`,
+    `INSERT INTO users (id, club_id, role_id, name, mobile, password_hash, status, coach_access_until)
+     VALUES (?, ?, ?, ?, ?, ?, 'active', DATE_ADD(UTC_TIMESTAMP(), INTERVAL 30 DAY))`,
     [randomUUID(), clubId, 2, 'مربی نمونه', config.demoPhone, passwordHash],
   );
 }
