@@ -4,10 +4,11 @@ import * as coachApi from '../api/coach.js';
 import * as adminApi from '../api/exercises.js';
 import { clearSession } from '../utils/authStorage.js';
 import { filterExercises } from '../utils/exerciseName.js';
+import TargetMuscleSelect from '../components/TargetMuscleSelect.jsx';
 import { VideoModal } from '../components/ProgramView.jsx';
 import './CoachDashboard.css';
 
-const emptyForm = { name: '', videoUrl: '' };
+const emptyForm = { name: '', videoUrl: '', musclesText: '' };
 export default function ExerciseLibraryPage({ user, admin = false }) {
   const { getExerciseLibrary, updateLibraryExercise, uploadVideo } = admin ? adminApi : coachApi;
   const [exercises, setExercises] = useState([]);
@@ -15,6 +16,7 @@ export default function ExerciseLibraryPage({ user, admin = false }) {
   const [form, setForm] = useState(emptyForm);
   const [editing, setEditing] = useState(null);
   const [search, setSearch] = useState('');
+  const [muscle, setMuscle] = useState('');
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -48,8 +50,30 @@ export default function ExerciseLibraryPage({ user, admin = false }) {
     } catch (error) { setError(error.message); }
     finally { setBusy(false); }
   }
+  async function importExercises(event) {
+    const file = event.target.files[0];
+    event.target.value = '';
+    if (!file) return;
+    setBusy(true);
+    setError('');
+    setNotice('');
+    try {
+      if (file.size > 1024 * 1024) throw new Error('حجم فایل JSON باید حداکثر یک مگابایت باشد.');
+      let entries;
+      try { entries = JSON.parse(await file.text()); }
+      catch { throw new Error('فایل JSON معتبر نیست.'); }
+      if (!Array.isArray(entries) || entries.length === 0) {
+        throw new Error('فایل JSON باید فهرست حرکت‌ها باشد. می‌توانید از فایل خروجی بانک استفاده کنید.');
+      }
+      const result = await adminApi.importLibraryExercises(entries);
+      reset();
+      setAttempt(value => value + 1);
+      setNotice(`${result.added.toLocaleString('fa-IR')} حرکت اضافه و ${result.updated.toLocaleString('fa-IR')} حرکت به‌روزرسانی شد.`);
+    } catch (error) { setError(error.message); }
+    finally { setBusy(false); }
+  }
   function exportExercises() {
-    const records = exercises.map(({ name, videoUrl }) => ({ name, videoUrl }));
+    const records = exercises.map(({ id, name, videoUrl, targetMuscles }) => ({ id, name, videoUrl, targetMuscles: targetMuscles || [] }));
     const url = URL.createObjectURL(new Blob([JSON.stringify(records, null, 2)], { type: 'application/json' }));
     const link = document.createElement('a');
     link.href = url;
@@ -69,7 +93,9 @@ export default function ExerciseLibraryPage({ user, admin = false }) {
         setNotice('درخواست حرکت برای مدیریت ارسال شد.');
         return;
       }
-      const payload = { ...form, revision: editing?.revision };
+      const { name, videoUrl, musclesText } = form;
+      const targetMuscles = musclesText.split(/[,،]/).map(value => value.trim()).filter(Boolean);
+      const payload = { name, videoUrl, targetMuscles, revision: editing?.revision };
       const result = editing ? await updateLibraryExercise(editing.id, payload) : await adminApi.addLibraryExercise(payload);
       setExercises(current => editing
         ? current.map(item => item.id === result.exercise.id ? result.exercise : item)
@@ -94,7 +120,7 @@ export default function ExerciseLibraryPage({ user, admin = false }) {
     } catch (error) { setError(error.message); }
     finally { setBusy(false); }
   }
-  const visible = filterExercises(exercises, search);
+  const visible = filterExercises(exercises, search, muscle);
   const logout = () => { clearSession(); window.location.replace('/login'); };
   const content = <div className="coach-panel" dir="rtl">
     <header className="coach-header">
@@ -123,6 +149,8 @@ export default function ExerciseLibraryPage({ user, admin = false }) {
         <form className="program-editor" onSubmit={submit}>
           <fieldset disabled={busy || loading}>
             <label>نام حرکت<input id="exercise-name" required maxLength={150} value={form.name} onChange={event => setForm({ ...form, name: event.target.value })} /></label>
+            {(admin || editing) && <label>عضلات هدف<input value={form.musclesText}
+              placeholder="سینه، پشت بازو" onChange={event => setForm({ ...form, musclesText: event.target.value })} /></label>}
             {(admin || editing) && <div className="coach-form">
               <label>لینک ویدئو<input dir="ltr" type={form.videoUrl.startsWith('/api/') ? 'text' : 'url'} maxLength={2000}
                 value={form.videoUrl} onChange={event => setForm({ ...form, videoUrl: event.target.value })} placeholder="https://…" /></label>
@@ -139,18 +167,21 @@ export default function ExerciseLibraryPage({ user, admin = false }) {
       <section className="coach-card">
         <div className="coach-title"><h2>حرکات ذخیره‌شده</h2>
           {admin && <button type="button" disabled={loading || busy || !exercises.length} onClick={exportExercises}>دانلود فهرست حرکات (JSON)</button>}
+          {admin && <label>ورود گروهی حرکات (JSON) <input type="file" accept=".json,application/json" disabled={loading || busy} onChange={importExercises} /></label>}
           <label className="exercise-library-search">جست‌وجوی حرکت<input type="search" placeholder="نام حرکت" value={search} onChange={event => setSearch(event.target.value)} /></label>
+          <TargetMuscleSelect exercises={exercises} value={muscle} onChange={setMuscle} />
         </div>
         {loading ? <p role="status">در حال دریافت بانک حرکات…</p> : !visible.length ? <p>حرکتی پیدا نشد.</p> :
           <div className="coach-table"><table>
             <thead><tr><th scope="col">حرکت</th><th scope="col">ویدئو</th><th scope="col">عملیات</th></tr></thead>
             <tbody>{visible.map(exercise => <tr key={exercise.id}>
-              <th scope="row">{exercise.name}</th>
+              <th scope="row">{exercise.name}{exercise.targetMuscles?.length > 0 && <div>{exercise.targetMuscles.join('، ')}</div>}</th>
               <td>{exercise.videoUrl ? <button type="button" onClick={() => setVideo({ name: exercise.name, url: admin ? exercise.videoUrl.replace('/api/coach/videos/', '/api/platform/exercises/videos/') : exercise.videoUrl })}>مشاهده ویدئو</button> : '—'}</td>
               <td>{exercise.canEdit && <button type="button" disabled={busy} onClick={() => {
-                setEditing(exercise); setForm({ name: exercise.name, videoUrl: exercise.videoUrl }); setNotice(''); setError('');
-                window.scrollTo({ top: 0, behavior: 'smooth' });
-              }}>ویرایش</button>}
+                setEditing(exercise); setForm({ name: exercise.name, videoUrl: exercise.videoUrl, musclesText: exercise.targetMuscles?.join('، ') || '' }); setNotice(''); setError('');
+                document.getElementById('exercise-name')?.focus();
+                document.getElementById('exercise-name')?.scrollIntoView({ block: 'center' });
+              }}>ویرایش حرکت</button>}
               {admin && <button type="button" disabled={busy || loading} onClick={() => remove(exercise)}>حذف حرکت</button>}</td>
             </tr>)}</tbody>
           </table></div>}

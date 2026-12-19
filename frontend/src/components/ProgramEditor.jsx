@@ -5,14 +5,16 @@ import { weekdays } from '../utils/weekdays.js';
 import { todayInPersian, persianDateAfterDays, persianDateToISO } from '../utils/persianDate.js';
 import PersianDatePicker from './PersianDatePicker.jsx';
 import InterfaceIcon from './InterfaceIcon.jsx';
+import TargetMuscleSelect from './TargetMuscleSelect.jsx';
 import { filterExercises, normalizeExerciseName } from '../utils/exerciseName.js';
 
 function ExercisePicker({ library, selectedId, onSelect, loading }) {
   const [search, setSearch] = useState('');
+  const [muscle, setMuscle] = useState('');
   const [open, setOpen] = useState(false);
   const trigger = useRef(null);
   const panelId = useId();
-  const matches = filterExercises(library, search);
+  const matches = filterExercises(library, search, muscle);
   const selected = library.find(item => item.id === selectedId);
 
   function choose(id) {
@@ -43,6 +45,7 @@ function ExercisePicker({ library, selectedId, onSelect, loading }) {
           event.preventDefault();
           if (matches.length) choose(matches[0].id);
         }} />
+      <TargetMuscleSelect exercises={library} value={muscle} onChange={setMuscle} />
       {matches.length ? <ul aria-label="حرکت‌ها">{matches.map(item => <li key={item.id}>
         <button type="button" aria-pressed={item.id === selectedId} onClick={() => choose(item.id)}>
           {item.name}{item.videoUrl && <small>دارای ویدئو</small>}

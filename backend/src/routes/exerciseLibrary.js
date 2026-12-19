@@ -9,7 +9,10 @@ import { authenticate } from '../middleware/authenticate.js';
 import { canReadExerciseVideo, canUseExerciseVideo } from '../exerciseVideo.js';
 
 const directory = fileURLToPath(new URL('../../storage/videos/', import.meta.url));
+const targetMusclesSchema = z.array(z.string().trim().min(1).max(80)).max(20)
+  .transform(values => [...new Set(values)]).optional();
 const schema = z.object({
+  targetMuscles: targetMusclesSchema,
   name: z.string().trim().min(1).max(150),
   videoUrl: z.string().trim().max(2000).default(''),
   revision: z.number().int().min(1).optional(),
@@ -31,18 +34,20 @@ export function createExerciseLibraryRouter(role) {
   });
   router.get('/', async (req, res) => {
     const [exercises] = await pool.execute(
-      `SELECT e.id,e.name,e.video_url AS videoUrl,e.revision,e.coach_id AS creatorId FROM exercise_library e
+      `SELECT e.id,e.name,e.video_url AS videoUrl,e.target_muscles AS targetMuscles,e.revision,e.coach_id AS creatorId FROM exercise_library e
        ${role === 'superadmin' ? '' : 'WHERE NOT EXISTS (SELECT 1 FROM exercise_library older WHERE older.name_key=e.name_key AND older.id<e.id)'}
        ORDER BY e.name,e.id`, [],
     );
     res.json({ exercises: exercises.map(exercise => ({
-      ...exercise, canEdit: exercise.creatorId === req.auth.sub || req.auth.role === 'superadmin', videoUrl: exercise.videoUrl || '', revision: Number(exercise.revision),
+      ...exercise, targetMuscles: typeof exercise.targetMuscles === 'string' ? JSON.parse(exercise.targetMuscles) : exercise.targetMuscles || [],
+      canEdit: exercise.creatorId === req.auth.sub || req.auth.role === 'superadmin', videoUrl: exercise.videoUrl || '', revision: Number(exercise.revision),
     })) });
   });
   async function save(req, res) {
     const parsed = schema.safeParse(req.body);
     if (!parsed.success) return res.status(400).json({ message: 'نام و اطلاعات حرکت را بررسی کنید.' });
-    const { name, videoUrl, revision } = parsed.data;
+    const { name, videoUrl, revision, targetMuscles } = parsed.data;
+    const musclesJson = targetMuscles ? JSON.stringify(targetMuscles) : null;
     const nameKey = normalizeName(name);
     if (!nameKey || nameKey.length > 150 || !await canUseExerciseVideo(videoUrl, req.auth)) {
       return res.status(400).json({ message: 'نام حرکت یا آدرس ویدئو معتبر نیست.' });
@@ -74,14 +79,14 @@ export function createExerciseLibraryRouter(role) {
         if (duplicate) { await connection.rollback(); return res.status(409).json({ message: 'این حرکت در بانک مشترک وجود دارد. آن را از فهرست انتخاب کنید.' }); }
       }
       if (editing) {
-        await connection.execute('UPDATE exercise_library SET name=?,name_key=?,video_url=?,revision=revision+1 WHERE id=?',
-          [name, nameKey, videoUrl || null, id]);
+        await connection.execute('UPDATE exercise_library SET name=?,name_key=?,video_url=?,target_muscles=COALESCE(?,target_muscles),revision=revision+1 WHERE id=?',
+          [name, nameKey, videoUrl || null, musclesJson, id]);
       } else {
-        await connection.execute('INSERT INTO exercise_library (id,coach_id,club_id,name,name_key,video_url) VALUES (?,?,?,?,?,?)',
-          [id, req.auth.sub, req.auth.clubId, name, nameKey, videoUrl || null]);
+        await connection.execute('INSERT INTO exercise_library (id,coach_id,club_id,name,name_key,video_url,target_muscles) VALUES (?,?,?,?,?,?,?)',
+          [id, req.auth.sub, req.auth.clubId, name, nameKey, videoUrl || null, musclesJson]);
       }
       await connection.commit();
-      res.status(editing ? 200 : 201).json({ exercise: { id, name, videoUrl, canEdit: true, revision: editing ? revision + 1 : 1 } });
+      res.status(editing ? 200 : 201).json({ exercise: { id, name, videoUrl, targetMuscles, canEdit: true, revision: editing ? revision + 1 : 1 } });
     } catch (error) { await connection.rollback(); throw error; }
     finally { connection.release(); }
   }
@@ -96,6 +101,66 @@ export function createExerciseLibraryRouter(role) {
   }
   if (role === 'superadmin') {
     router.post('/', save);
+    router.post('/import', async (req, res) => {
+      const parsed = z.array(schema.pick({ name: true }).extend({
+        id: z.uuid().optional(),
+        targetMuscles: targetMusclesSchema,
+        videoUrl: z.string().trim().max(2000).optional(),
+      }))
+        .min(1).max(1000).safeParse(req.body);
+      if (!parsed.success) return res.status(400).json({ message: 'فایل باید شامل فهرست معتبر حرکات باشد.' });
+
+      const entries = [];
+      for (const [index, exercise] of parsed.data.entries()) {
+        const nameKey = normalizeName(exercise.name);
+        if (!nameKey || nameKey.length > 150 || !await canUseExerciseVideo(exercise.videoUrl, req.auth)) {
+          return res.status(400).json({ message: 'نام یا آدرس ویدئو در ردیف ' + (index + 1) + ' معتبر نیست.' });
+        }
+        entries.push({ ...exercise, nameKey, row: index + 1 });
+      }
+
+      const connection = await pool.getConnection();
+      let added = 0;
+      let updated = 0;
+      try {
+        await connection.beginTransaction();
+        await connection.execute("SELECT id FROM roles WHERE name='coach' FOR UPDATE");
+        for (const exercise of entries) {
+          const { id, nameKey } = exercise;
+          const musclesJson = exercise.targetMuscles ? JSON.stringify(exercise.targetMuscles) : null;
+          let byId;
+          if (id) {
+            [[byId]] = await connection.execute('SELECT id,name_key AS nameKey FROM exercise_library WHERE id=? FOR UPDATE', [id]);
+          }
+          const [[byName]] = await connection.execute(
+            'SELECT id FROM exercise_library WHERE name_key=? ORDER BY id LIMIT 1 FOR UPDATE', [nameKey],
+          );
+          if (byId && byId.nameKey !== nameKey && byName && byName.id !== byId.id) {
+            await connection.rollback();
+            return res.status(409).json({ message: 'نام و شناسه در ردیف ' + exercise.row + ' به دو حرکت متفاوت اشاره می‌کنند.' });
+          }
+          const existing = byId || byName;
+          if (existing) {
+            await connection.execute(
+              'UPDATE exercise_library SET name=?,name_key=?,video_url=IF(?, ?, video_url),target_muscles=COALESCE(?,target_muscles),revision=revision+1 WHERE id=?',
+              [exercise.name, nameKey, exercise.videoUrl !== undefined, exercise.videoUrl || null, musclesJson, existing.id],
+            );
+            updated++;
+          } else {
+            await connection.execute(
+              'INSERT INTO exercise_library (id,coach_id,club_id,name,name_key,video_url,target_muscles) VALUES (?,?,?,?,?,?,?)',
+              [randomUUID(), req.auth.sub, req.auth.clubId, exercise.name, nameKey, exercise.videoUrl || null, musclesJson],
+            );
+            added++;
+          }
+        }
+        await connection.commit();
+      } catch (error) {
+        await connection.rollback();
+        throw error;
+      } finally { connection.release(); }
+      res.json({ added, updated });
+    });
     router.get('/requests', async (req, res) => {
       const [requests] = await pool.execute(
         `SELECT r.id,r.name,u.name AS coachName FROM exercise_requests r JOIN users u ON u.id=r.coach_id

@@ -117,6 +117,11 @@ const schemaStatements = [
 
 export async function initializeDatabase() {
   for (const statement of schemaStatements) await pool.query(statement);
+  const [muscleColumns] = await pool.query("SHOW COLUMNS FROM exercise_library LIKE 'target_muscles'");
+  if (!muscleColumns.length) {
+    try { await pool.query('ALTER TABLE exercise_library ADD COLUMN target_muscles JSON NULL'); }
+    catch (error) { if (error.code !== 'ER_DUP_FIELDNAME') throw error; }
+  }
   await pool.query(`CREATE TABLE IF NOT EXISTS exercise_requests (
     id CHAR(36) PRIMARY KEY,
     coach_id CHAR(36) NOT NULL,

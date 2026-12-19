@@ -1,0 +1,628 @@
+[
+  {
+    "name": "آرنولد پرس",
+    "videoUrl": "/api/coach/videos/3b64264f-17ee-4405-9251-f8f62bd8dd7e_1aad952f-48e6-42d7-8ab0-d9e9caf071f1.mp4",
+    "targetMuscles": [
+      "جلوی سرشانه",
+      "کنار سرشانه",
+      "پشت بازو"
+    ]
+  },
+  {
+    "name": "اسکوات با هالتر",
+    "videoUrl": "/api/coach/videos/3b64264f-17ee-4405-9251-f8f62bd8dd7e_2626fe17-bfad-46bd-b5df-f262b3512edb.mp4",
+    "targetMuscles": [
+      "جلو ران",
+      "باسن"
+    ]
+  },
+  {
+    "name": "اسکوات بلغاری",
+    "videoUrl": "/api/coach/videos/3b64264f-17ee-4405-9251-f8f62bd8dd7e_76c22fcd-8958-41d8-a8d5-75647bcde206.mp4",
+    "targetMuscles": [
+      "جلو ران",
+      "باسن"
+    ]
+  },
+  {
+    "name": "بارفیکس",
+    "videoUrl": "/api/coach/videos/3b64264f-17ee-4405-9251-f8f62bd8dd7e_8f48ad4e-6fae-44e6-8239-5ee9ae1ef272.mp4",
+    "targetMuscles": [
+      "زیربغل",
+      "جلو بازو"
+    ]
+  },
+  {
+    "name": "بارفیکس کمکی دستگاه",
+    "videoUrl": "/api/coach/videos/3b64264f-17ee-4405-9251-f8f62bd8dd7e_ef1a2ca9-e3a8-4eca-9472-f6166d9a85cd.mp4",
+    "targetMuscles": [
+      "زیربغل",
+      "جلو بازو"
+    ]
+  },
+  {
+    "name": "بازو",
+    "videoUrl": "/api/coach/videos/25875581-dd12-48d0-abf0-c8d66d610dbe_4671813e-96c6-4f9e-9c5a-c7decfcbbfa6.mp4",
+    "targetMuscles": [
+      "بازو"
+    ]
+  },
+  {
+    "name": "بالا آوردن پا خوابیده",
+    "videoUrl": "/api/coach/videos/3b64264f-17ee-4405-9251-f8f62bd8dd7e_afd7ed0b-b4ae-4d63-b53f-26aa87362732.mp4",
+    "targetMuscles": [
+      "شکم",
+      "خم‌کننده‌های لگن"
+    ]
+  },
+  {
+    "name": "بالا آوردن زانو از میله",
+    "videoUrl": "/api/coach/videos/3b64264f-17ee-4405-9251-f8f62bd8dd7e_1b8d80ad-743d-47a2-bc5d-31a7503b007e.mp4",
+    "targetMuscles": [
+      "شکم",
+      "خم‌کننده‌های لگن"
+    ]
+  },
+  {
+    "name": "پرس بالا سینه با دمبل",
+    "videoUrl": "/api/coach/videos/3b64264f-17ee-4405-9251-f8f62bd8dd7e_9860474b-e849-48f4-94de-5edbac034d91.mp4",
+    "targetMuscles": [
+      "سینه",
+      "بالاسینه",
+      "جلوی سرشانه",
+      "پشت بازو"
+    ]
+  },
+  {
+    "name": "پرس بالا سینه هالتر",
+    "videoUrl": "/api/coach/videos/3b64264f-17ee-4405-9251-f8f62bd8dd7e_ba7cc9cb-0d59-4725-b774-0bd39c59e591.mp4",
+    "targetMuscles": [
+      "سینه",
+      "بالاسینه",
+      "جلوی سرشانه",
+      "پشت بازو"
+    ]
+  },
+  {
+    "name": "پرس پا",
+    "videoUrl": "/api/coach/videos/3b64264f-17ee-4405-9251-f8f62bd8dd7e_50a76f08-93eb-48cf-89bf-68f98d3ead71.mp4",
+    "targetMuscles": [
+      "جلو ران",
+      "باسن"
+    ]
+  },
+  {
+    "name": "پرس سرشانه با دمبل",
+    "videoUrl": "/api/coach/videos/3b64264f-17ee-4405-9251-f8f62bd8dd7e_747a16c1-a06f-4933-a0ee-db967cb328cc.mp4",
+    "targetMuscles": [
+      "جلوی سرشانه",
+      "کنار سرشانه",
+      "پشت بازو"
+    ]
+  },
+  {
+    "name": "پرس سرشانه با هالتر از جلو",
+    "videoUrl": "/api/coach/videos/3b64264f-17ee-4405-9251-f8f62bd8dd7e_62382dbe-5b0f-463c-b653-6bc86eb94a6b.mp4",
+    "targetMuscles": [
+      "جلوی سرشانه",
+      "کنار سرشانه",
+      "پشت بازو"
+    ]
+  },
+  {
+    "name": "پرس سرشانه دستگاه",
+    "videoUrl": "/api/coach/videos/3b64264f-17ee-4405-9251-f8f62bd8dd7e_c9963d97-ff53-442e-b543-039e7a589bc0.mp4",
+    "targetMuscles": [
+      "جلوی سرشانه",
+      "کنار سرشانه",
+      "پشت بازو"
+    ]
+  },
+  {
+    "name": "پرس سرشانه نظامی",
+    "videoUrl": "/api/coach/videos/3b64264f-17ee-4405-9251-f8f62bd8dd7e_c9ca98a9-9535-421d-a2c7-bb3d1856a66c.mp4",
+    "targetMuscles": [
+      "جلوی سرشانه",
+      "کنار سرشانه",
+      "پشت بازو"
+    ]
+  },
+  {
+    "name": "پرس سینه با دمبل",
+    "videoUrl": "",
+    "targetMuscles": [
+      "سینه",
+      "پشت بازو",
+      "جلوی سرشانه"
+    ]
+  },
+  {
+    "name": "پرس سینه هالتر",
+    "videoUrl": "/api/coach/videos/3b64264f-17ee-4405-9251-f8f62bd8dd7e_c2b7cc17-7a57-45e2-93a1-9560761bba34.mp4",
+    "targetMuscles": [
+      "سینه",
+      "پشت بازو",
+      "جلوی سرشانه"
+    ]
+  },
+  {
+    "name": "پشت بازو خوابیده هالتر",
+    "videoUrl": "/api/coach/videos/3b64264f-17ee-4405-9251-f8f62bd8dd7e_b87ab050-d1c2-4d0f-8a58-7109c56caef6.mp4",
+    "targetMuscles": [
+      "پشت بازو"
+    ]
+  },
+  {
+    "name": "پشت بازو دستگاه",
+    "videoUrl": "/api/coach/videos/3b64264f-17ee-4405-9251-f8f62bd8dd7e_3dfba564-0177-4101-88b1-cf29f2e7dc88.mp4",
+    "targetMuscles": [
+      "پشت بازو"
+    ]
+  },
+  {
+    "name": "پشت بازو دمبل تک دست بالای سر",
+    "videoUrl": "/api/coach/videos/3b64264f-17ee-4405-9251-f8f62bd8dd7e_fc764074-8037-45e6-9823-c98fbfe1be8f.mp4",
+    "targetMuscles": [
+      "پشت بازو"
+    ]
+  },
+  {
+    "name": "پشت بازو دمبل جفت بالای سر",
+    "videoUrl": "/api/coach/videos/3b64264f-17ee-4405-9251-f8f62bd8dd7e_6818a860-d747-4293-9362-3deffc67ad81.mp4",
+    "targetMuscles": [
+      "پشت بازو"
+    ]
+  },
+  {
+    "name": "پشت بازو دمبل جفت خابیده",
+    "videoUrl": "/api/coach/videos/3b64264f-17ee-4405-9251-f8f62bd8dd7e_3ee80762-7a3f-4758-b214-90449f260796.mp4",
+    "targetMuscles": [
+      "پشت بازو"
+    ]
+  },
+  {
+    "name": "پشت بازو سیم کش بالای سر",
+    "videoUrl": "/api/coach/videos/3b64264f-17ee-4405-9251-f8f62bd8dd7e_a90c6fb3-db33-4127-b3f9-08d2254e919a.mp4",
+    "targetMuscles": [
+      "پشت بازو"
+    ]
+  },
+  {
+    "name": "پشت بازو سیم کش تک دست",
+    "videoUrl": "/api/coach/videos/3b64264f-17ee-4405-9251-f8f62bd8dd7e_ea574eba-c068-4c19-8e5d-68f263e42641.mp4",
+    "targetMuscles": [
+      "پشت بازو"
+    ]
+  },
+  {
+    "name": "پشت بازو سیم کش طنابی",
+    "videoUrl": "/api/coach/videos/3b64264f-17ee-4405-9251-f8f62bd8dd7e_157faaa3-b7ef-480b-a59b-79707dcb1d59.mp4",
+    "targetMuscles": [
+      "پشت بازو"
+    ]
+  },
+  {
+    "name": "پشت بازو سیم کش میله صاف",
+    "videoUrl": "/api/coach/videos/3b64264f-17ee-4405-9251-f8f62bd8dd7e_4b9d30b8-7e11-487d-b6c1-b5f33f3b2b0b.mp4",
+    "targetMuscles": [
+      "پشت بازو"
+    ]
+  },
+  {
+    "name": "پشت بازو کیک‌بک دمبل",
+    "videoUrl": "/api/coach/videos/3b64264f-17ee-4405-9251-f8f62bd8dd7e_1a6edd3a-5ecc-444b-9909-67126966f5cc.mp4",
+    "targetMuscles": [
+      "پشت بازو"
+    ]
+  },
+  {
+    "name": "پشت بازو هالتر دست جمع",
+    "videoUrl": "/api/coach/videos/3b64264f-17ee-4405-9251-f8f62bd8dd7e_cc415cdd-23f5-4059-b666-727f8aedbea5.mp4",
+    "targetMuscles": [
+      "پشت بازو",
+      "سینه",
+      "جلوی سرشانه"
+    ]
+  },
+  {
+    "name": "پشت پا",
+    "videoUrl": "/api/coach/videos/3b64264f-17ee-4405-9251-f8f62bd8dd7e_39c4248f-dc50-456a-84e7-1256ed2d2333.mp4",
+    "targetMuscles": [
+      "پشت ران"
+    ]
+  },
+  {
+    "name": "پک دک",
+    "videoUrl": "/api/coach/videos/3b64264f-17ee-4405-9251-f8f62bd8dd7e_efc07153-4e8a-46df-9a32-c7e2c23e4a7a.mp4",
+    "targetMuscles": [
+      "سینه"
+    ]
+  },
+  {
+    "name": "پلانک",
+    "videoUrl": "/api/coach/videos/3b64264f-17ee-4405-9251-f8f62bd8dd7e_adc99f53-c752-4ebd-83c0-cf6ae33c32ab.mp4",
+    "targetMuscles": [
+      "شکم"
+    ]
+  },
+  {
+    "name": "پول اور سیم کش",
+    "videoUrl": "/api/coach/videos/3b64264f-17ee-4405-9251-f8f62bd8dd7e_39f0ffff-54dd-410c-85c7-196c3f934e28.mp4",
+    "targetMuscles": [
+      "زیربغل"
+    ]
+  },
+  {
+    "name": "جلو بازو اسپایدر",
+    "videoUrl": "/api/coach/videos/3b64264f-17ee-4405-9251-f8f62bd8dd7e_0d984c42-fbea-42d4-b2ac-fc2b76d6a80c.mp4",
+    "targetMuscles": [
+      "جلو بازو"
+    ]
+  },
+  {
+    "name": "جلو بازو تمرکزی",
+    "videoUrl": "/api/coach/videos/3b64264f-17ee-4405-9251-f8f62bd8dd7e_71e1b046-5780-4afe-9fa9-94a4528a57c1.mp4",
+    "targetMuscles": [
+      "جلو بازو"
+    ]
+  },
+  {
+    "name": "جلو بازو چکشی",
+    "videoUrl": "/api/coach/videos/3b64264f-17ee-4405-9251-f8f62bd8dd7e_62a8581e-a5ac-46e4-be62-8aa7897aca15.mp4",
+    "targetMuscles": [
+      "جلو بازو",
+      "ساعد"
+    ]
+  },
+  {
+    "name": "جلو بازو چکشی سیم کش",
+    "videoUrl": "/api/coach/videos/3b64264f-17ee-4405-9251-f8f62bd8dd7e_a2a6e716-fd43-4d44-94a6-a198b48e128f.mp4",
+    "targetMuscles": [
+      "جلو بازو",
+      "ساعد"
+    ]
+  },
+  {
+    "name": "جلو بازو دستگاه",
+    "videoUrl": "/api/coach/videos/3b64264f-17ee-4405-9251-f8f62bd8dd7e_523e833e-429f-4908-8a65-5993ecee1146.mp4",
+    "targetMuscles": [
+      "جلو بازو"
+    ]
+  },
+  {
+    "name": "جلو بازو دمبل تناوبی",
+    "videoUrl": "/api/coach/videos/3b64264f-17ee-4405-9251-f8f62bd8dd7e_d553235b-a299-42fc-96ca-7127826f99f4.mp4",
+    "targetMuscles": [
+      "جلو بازو"
+    ]
+  },
+  {
+    "name": "جلو بازو سیم کش",
+    "videoUrl": "/api/coach/videos/3b64264f-17ee-4405-9251-f8f62bd8dd7e_43f59af0-84d6-4ff9-868b-c864f0bfd595.mp4",
+    "targetMuscles": [
+      "جلو بازو"
+    ]
+  },
+  {
+    "name": "جلو بازو لاری",
+    "videoUrl": "/api/coach/videos/3b64264f-17ee-4405-9251-f8f62bd8dd7e_1818cf42-2e4e-4f40-9312-989d5ea333a1.mp4",
+    "targetMuscles": [
+      "جلو بازو"
+    ]
+  },
+  {
+    "name": "جلو بازو هالتر ایستاده",
+    "videoUrl": "/api/coach/videos/3b64264f-17ee-4405-9251-f8f62bd8dd7e_eea8716c-8922-4ade-9f8a-b9316ee93e13.mp4",
+    "targetMuscles": [
+      "جلو بازو"
+    ]
+  },
+  {
+    "name": "جلو بازو هالتر خم",
+    "videoUrl": "/api/coach/videos/3b64264f-17ee-4405-9251-f8f62bd8dd7e_5dc56e7d-b4e8-4995-bfd8-09324a8ee6c7.mp4",
+    "targetMuscles": [
+      "جلو بازو"
+    ]
+  },
+  {
+    "name": "جلو بازو هالتر مچ برعکس",
+    "videoUrl": "/api/coach/videos/3b64264f-17ee-4405-9251-f8f62bd8dd7e_9b925936-8820-479b-ab0a-51aed8dbb8c9.mp4",
+    "targetMuscles": [
+      "جلو بازو",
+      "ساعد"
+    ]
+  },
+  {
+    "name": "جلو پا دستگاه",
+    "videoUrl": "/api/coach/videos/3b64264f-17ee-4405-9251-f8f62bd8dd7e_075da066-739f-40b1-8a46-eb934f134d3f.mp4",
+    "targetMuscles": [
+      "جلو ران"
+    ]
+  },
+  {
+    "name": "جلوبازو دمبل روی میز شیب دار",
+    "videoUrl": "/api/coach/videos/3b64264f-17ee-4405-9251-f8f62bd8dd7e_cb54cc31-bf3a-4fdf-8817-dd1a6f98c7cf.mp4",
+    "targetMuscles": [
+      "جلو بازو"
+    ]
+  },
+  {
+    "name": "چرخش روسی",
+    "videoUrl": "/api/coach/videos/3b64264f-17ee-4405-9251-f8f62bd8dd7e_65a322c8-2d64-4553-8a8f-df398b645a58.mp4",
+    "targetMuscles": [
+      "شکم",
+      "مورب شکم"
+    ]
+  },
+  {
+    "name": "ددلیفت",
+    "videoUrl": "/api/coach/videos/3b64264f-17ee-4405-9251-f8f62bd8dd7e_cecb0a90-34d8-42af-9a12-e4bbd5a0b2bf.mp4",
+    "targetMuscles": [
+      "باسن",
+      "پشت ران",
+      "راست‌کننده‌های ستون فقرات"
+    ]
+  },
+  {
+    "name": "ددلیفت(Deadlift)",
+    "videoUrl": "/api/coach/videos/3b64264f-17ee-4405-9251-f8f62bd8dd7e_c3c71132-ff8e-4270-9adf-59f0d81038d2.mp4",
+    "targetMuscles": [
+      "باسن",
+      "پشت ران",
+      "راست‌کننده‌های ستون فقرات"
+    ]
+  },
+  {
+    "name": "دمبل شراگ",
+    "videoUrl": "/api/coach/videos/fd3113dc-7980-47a9-87cf-17201d67d284_3275df8c-c381-4929-a574-e57184f229ed.mp4",
+    "targetMuscles": [
+      "کول"
+    ]
+  },
+  {
+    "name": "دیپ پارالل",
+    "videoUrl": "/api/coach/videos/3b64264f-17ee-4405-9251-f8f62bd8dd7e_e0b4c7ea-f2ad-42d0-9c6f-d7984788deca.mp4",
+    "targetMuscles": [
+      "پشت بازو",
+      "سینه",
+      "جلوی سرشانه"
+    ]
+  },
+  {
+    "name": "دیپ سینه",
+    "videoUrl": "/api/coach/videos/3b64264f-17ee-4405-9251-f8f62bd8dd7e_32e75841-797b-4d42-b87a-fd7d681a3734.mp4",
+    "targetMuscles": [
+      "سینه",
+      "پشت بازو",
+      "جلوی سرشانه"
+    ]
+  },
+  {
+    "name": "رول اوت چرخ شکم",
+    "videoUrl": "/api/coach/videos/3b64264f-17ee-4405-9251-f8f62bd8dd7e_3c376ae8-0994-47a8-b7a0-7f79a4a653d1.mp4",
+    "targetMuscles": [
+      "شکم"
+    ]
+  },
+  {
+    "name": "زیر بغل تی بار",
+    "videoUrl": "/api/coach/videos/3b64264f-17ee-4405-9251-f8f62bd8dd7e_3fe3901d-03a5-4ec3-abb4-bd1aefca101b.mp4",
+    "targetMuscles": [
+      "زیربغل",
+      "پشت میانی",
+      "جلو بازو"
+    ]
+  },
+  {
+    "name": "زیر بغل تی بار با فیلم آموزشی دیگر",
+    "videoUrl": "/api/coach/videos/3b64264f-17ee-4405-9251-f8f62bd8dd7e_e9c550b3-14af-4511-93e3-ef613db252f3.mp4",
+    "targetMuscles": [
+      "زیربغل",
+      "پشت میانی",
+      "جلو بازو"
+    ]
+  },
+  {
+    "name": "زیر بغل دستگاه تکیه دار",
+    "videoUrl": "/api/coach/videos/3b64264f-17ee-4405-9251-f8f62bd8dd7e_e318a580-91a8-4f53-9ada-a6284bbc83ab.mp4",
+    "targetMuscles": [
+      "زیربغل",
+      "پشت میانی",
+      "جلو بازو"
+    ]
+  },
+  {
+    "name": "زیر بغل دمبل تک دست",
+    "videoUrl": "/api/coach/videos/3b64264f-17ee-4405-9251-f8f62bd8dd7e_59691104-4aaf-4171-a10a-df8f8213ee88.mp4",
+    "targetMuscles": [
+      "زیربغل",
+      "پشت میانی",
+      "جلو بازو"
+    ]
+  },
+  {
+    "name": "زیر بغل هالتر خم",
+    "videoUrl": "/api/coach/videos/3b64264f-17ee-4405-9251-f8f62bd8dd7e_231ef51e-96b1-46e5-b7e2-79f7cd08c5f5.mp4",
+    "targetMuscles": [
+      "زیربغل",
+      "پشت میانی",
+      "جلو بازو"
+    ]
+  },
+  {
+    "name": "زیر بغل هالتر مچ برعکس",
+    "videoUrl": "/api/coach/videos/3b64264f-17ee-4405-9251-f8f62bd8dd7e_5fe901c0-b232-47f3-a3f2-d61a5b47f5fe.mp4",
+    "targetMuscles": [
+      "زیربغل",
+      "پشت میانی",
+      "جلو بازو"
+    ]
+  },
+  {
+    "name": "ساق پا",
+    "videoUrl": "/api/coach/videos/3b64264f-17ee-4405-9251-f8f62bd8dd7e_cc851b91-94fc-4aac-be72-8cb3d153c0be.mp4",
+    "targetMuscles": [
+      "ساق پا"
+    ]
+  },
+  {
+    "name": "ساق پا نشسته",
+    "videoUrl": "/api/coach/videos/3b64264f-17ee-4405-9251-f8f62bd8dd7e_22d16cf9-9688-4aed-9af4-7422420992ee.mp4",
+    "targetMuscles": [
+      "ساق پا"
+    ]
+  },
+  {
+    "name": "سرشانه",
+    "videoUrl": "/api/coach/videos/25875581-dd12-48d0-abf0-c8d66d610dbe_f2a83023-2847-44f5-91fd-dee81e800720.mp4",
+    "targetMuscles": [
+      "سرشانه"
+    ]
+  },
+  {
+    "name": "شکم وی‌آپ(V-Up)",
+    "videoUrl": "/api/coach/videos/3b64264f-17ee-4405-9251-f8f62bd8dd7e_258b639b-79b3-4fe8-99bd-a831635d214f.mp4",
+    "targetMuscles": [
+      "شکم",
+      "خم‌کننده‌های لگن"
+    ]
+  },
+  {
+    "name": "شنا سوئدی",
+    "videoUrl": "/api/coach/videos/3b64264f-17ee-4405-9251-f8f62bd8dd7e_ead4604e-f9c4-4cba-9edf-929a9522642b.mp4",
+    "targetMuscles": [
+      "سینه",
+      "پشت بازو",
+      "جلوی سرشانه"
+    ]
+  },
+  {
+    "name": "فیس پول",
+    "videoUrl": "/api/coach/videos/3b64264f-17ee-4405-9251-f8f62bd8dd7e_c3495cd3-6f4b-4cde-a622-281de0077fb4.mp4",
+    "targetMuscles": [
+      "پشت سرشانه",
+      "پشت میانی",
+      "چرخاننده‌های شانه"
+    ]
+  },
+  {
+    "name": "قایقی سیمکش",
+    "videoUrl": "/api/coach/videos/3b64264f-17ee-4405-9251-f8f62bd8dd7e_6efa2dc8-3af3-484d-9d95-2b3758016666.mp4",
+    "targetMuscles": [
+      "زیربغل",
+      "پشت میانی",
+      "جلو بازو"
+    ]
+  },
+  {
+    "name": "قفسه سینه با دمبل",
+    "videoUrl": "/api/coach/videos/3b64264f-17ee-4405-9251-f8f62bd8dd7e_34c382e8-bd77-4a22-b5de-4dd465ddbd19.mp4",
+    "targetMuscles": [
+      "سینه"
+    ]
+  },
+  {
+    "name": "قفسه سینه با کابل (سیم‌ کش)",
+    "videoUrl": "/api/coach/videos/3b64264f-17ee-4405-9251-f8f62bd8dd7e_98791ad9-8973-461f-94ce-f37f7c86dfb3.mp4",
+    "targetMuscles": [
+      "سینه"
+    ]
+  },
+  {
+    "name": "کرانچ دستگاه",
+    "videoUrl": "/api/coach/videos/3b64264f-17ee-4405-9251-f8f62bd8dd7e_d2108775-6585-4389-936c-92e4c3edae82.mp4",
+    "targetMuscles": [
+      "شکم"
+    ]
+  },
+  {
+    "name": "کرانچ دوچرخه‌ای",
+    "videoUrl": "/api/coach/videos/3b64264f-17ee-4405-9251-f8f62bd8dd7e_e0b3b88e-5d73-4e5e-8d83-342cddcd5085.mp4",
+    "targetMuscles": [
+      "شکم",
+      "مورب شکم"
+    ]
+  },
+  {
+    "name": "کرانچ سیم کش",
+    "videoUrl": "/api/coach/videos/3b64264f-17ee-4405-9251-f8f62bd8dd7e_5a70976a-322c-48b2-a2b4-5c10263c5889.mp4",
+    "targetMuscles": [
+      "شکم"
+    ]
+  },
+  {
+    "name": "کرانچ شکم",
+    "videoUrl": "/api/coach/videos/3b64264f-17ee-4405-9251-f8f62bd8dd7e_8c92f1a6-2e30-4567-8bfc-bd46fa347d3a.mp4",
+    "targetMuscles": [
+      "شکم"
+    ]
+  },
+  {
+    "name": "کرانچ معکوس",
+    "videoUrl": "/api/coach/videos/3b64264f-17ee-4405-9251-f8f62bd8dd7e_640e5e50-9d82-4344-928f-4f10253ff6d1.mp4",
+    "targetMuscles": [
+      "شکم"
+    ]
+  },
+  {
+    "name": "کوهنوردی",
+    "videoUrl": "/api/coach/videos/3b64264f-17ee-4405-9251-f8f62bd8dd7e_a6ae969a-ba90-417f-8dc2-24e59690c15a.mp4",
+    "targetMuscles": [
+      "شکم",
+      "خم‌کننده‌های لگن"
+    ]
+  },
+  {
+    "name": "لانج با دمبل",
+    "videoUrl": "/api/coach/videos/3b64264f-17ee-4405-9251-f8f62bd8dd7e_b44d73f8-053e-47fd-8044-eb07691a6466.mp4",
+    "targetMuscles": [
+      "جلو ران",
+      "باسن"
+    ]
+  },
+  {
+    "name": "لت سیم کش از جلو",
+    "videoUrl": "/api/coach/videos/3b64264f-17ee-4405-9251-f8f62bd8dd7e_19b922f3-2b58-4505-b301-84534444c646.mp4",
+    "targetMuscles": [
+      "زیربغل",
+      "جلو بازو"
+    ]
+  },
+  {
+    "name": "لت سیم کش دست جمع",
+    "videoUrl": "/api/coach/videos/3b64264f-17ee-4405-9251-f8f62bd8dd7e_757f6d5d-ef68-44df-8391-ec2ecd37584b.mp4",
+    "targetMuscles": [
+      "زیربغل",
+      "جلو بازو"
+    ]
+  },
+  {
+    "name": "نشر از جلو با دمبل",
+    "videoUrl": "/api/coach/videos/3b64264f-17ee-4405-9251-f8f62bd8dd7e_c7004e70-d8c7-4c0b-826f-09be51a0a61e.mp4",
+    "targetMuscles": [
+      "جلوی سرشانه"
+    ]
+  },
+  {
+    "name": "نشر جانب با دمبل",
+    "videoUrl": "/api/coach/videos/3b64264f-17ee-4405-9251-f8f62bd8dd7e_f357afcd-8d3f-4de1-a940-364afd028e81.mp4",
+    "targetMuscles": [
+      "کنار سرشانه"
+    ]
+  },
+  {
+    "name": "نشر جانب با کابل",
+    "videoUrl": "/api/coach/videos/3b64264f-17ee-4405-9251-f8f62bd8dd7e_82c89e24-5b8d-4e73-bfac-6c3d1cb74803.mp4",
+    "targetMuscles": [
+      "کنار سرشانه"
+    ]
+  },
+  {
+    "name": "هاک اسکوات",
+    "videoUrl": "/api/coach/videos/3b64264f-17ee-4405-9251-f8f62bd8dd7e_a34778d7-27f0-4bd6-8ad2-f2cff3ca0e57.mp4",
+    "targetMuscles": [
+      "جلو ران",
+      "باسن"
+    ]
+  }
+]

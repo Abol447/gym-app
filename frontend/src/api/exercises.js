@@ -14,6 +14,7 @@ const jsonOptions = (method, exercise) => ({ method, headers: { 'Content-Type': 
 export const getExerciseLibrary = signal => request('', { signal });
 export const getExerciseRequests = signal => request('/requests', { signal });
 export const addLibraryExercise = exercise => request('', jsonOptions('POST', exercise));
+export const importLibraryExercises = exercises => request('/import', jsonOptions('POST', exercises));
 export const deleteLibraryExercise = id => request('/' + id, { method: 'DELETE' });
 export const updateLibraryExercise = (id, exercise) => request('/' + id, jsonOptions('PUT', exercise));
 export async function uploadVideo(file) {
