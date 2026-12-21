@@ -257,10 +257,6 @@ async function saveProgram(req, res) {
         `SELECT ${Object.entries(measurementColumns).map(([field, column]) => column + ' AS ' + field).join(',')}
          FROM body_measurements WHERE student_id=? AND weight IS NOT NULL AND source <> 'program' ORDER BY measured_at DESC,id DESC LIMIT 1`, [studentId],
       );
-      if (!latestMeasurement) {
-        await connection.rollback();
-        return res.status(400).json({ message: 'شاگرد باید ابتدا مشخصات بدنی خود را ثبت کند.' });
-      }
     }
     if (editing) {
       await connection.execute(
@@ -277,7 +273,7 @@ async function saveProgram(req, res) {
       await connection.execute('INSERT INTO programs (id,coach_id,student_id,valid_until,started_at) VALUES (?,?,?,?,CURRENT_TIMESTAMP)', [id, sub, studentId, validUntil]);
       await connection.execute('INSERT INTO program_details (program_id,title,notes,week_count) VALUES (?,?,?,?)', [id, title, notes, weekCount]);
     }
-    if (!editing) {
+    if (!editing && latestMeasurement) {
       const [[owner]] = await connection.execute('SELECT name,mobile FROM users WHERE id=?', [studentId]);
       const measurementId = await insertMeasurements(connection, studentId, latestMeasurement, 'program');
       await connection.execute(

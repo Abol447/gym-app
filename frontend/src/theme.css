@@ -30,8 +30,33 @@
   --night-text: #e8eef8;
   --night-muted: #b7c8df;
   --night-border: #454756;
+  --neon-violet: #cf9cff;
+  --neon-violet-edge: #8d5bc8;
+  --neon-violet-surface: #38244f;
   background: var(--night-bg);
   color: var(--night-text);
+}
+
+[data-theme="dark"] .reports-page { color: var(--night-text); }
+[data-theme="dark"] .reports-page :is(.reports-note, .reports-stats span, .reports-table th) {
+  color: var(--night-muted);
+}
+[data-theme="dark"] .reports-page :is(.reports-applied, .persian-date-value .interface-icon) { color: #abd5ff; }
+[data-theme="dark"] .reports-page .reports-error { color: #ffb7c1; }
+[data-theme="dark"] .reports-page .reports-table :is(th, td) { border-color: var(--night-border); }
+[data-theme="dark"] .reports-page .reports-filters > button[aria-pressed="true"] {
+  background-color: #315d9a;
+  border-color: #6085b6;
+  color: #fff;
+}
+[data-theme="dark"] .reports-page .reports-stats > div:nth-child(3n + 1) {
+  background: linear-gradient(145deg, #20354d, var(--night-card));
+}
+[data-theme="dark"] .reports-page .reports-stats > div:nth-child(3n + 2) {
+  background: linear-gradient(145deg, #203b36, var(--night-card));
+}
+[data-theme="dark"] .reports-page .reports-stats > div:nth-child(3n) {
+  background: linear-gradient(145deg, #342c48, var(--night-card));
 }
 
 [data-theme="dark"] .coach-program-table tbody td {
@@ -115,6 +140,7 @@
   --stat-tint: #1d3857;
   --stat-accent: #abd5ff;
   background: linear-gradient(145deg, var(--stat-tint), var(--night-card));
+  border-color: var(--night-border);
   border-color: color-mix(in srgb, var(--stat-accent) 28%, var(--night-card));
 }
 [data-theme="dark"] :is(.coach-dashboard-stats, .student-panel .coach-stats) > div:nth-child(2) {
@@ -171,6 +197,7 @@
 [data-theme="dark"] #coach-students :is(.coach-title .coach-primary, .coach-actions button, .coach-actions a) {
   background: linear-gradient(145deg, var(--action-tint), var(--night-card));
   color: var(--action-text);
+  border: 1px solid var(--night-border);
   border: 1px solid color-mix(in srgb, var(--action-text) 32%, var(--night-card));
 }
 [data-theme="dark"] #coach-students :is(.coach-title .coach-primary, .coach-actions button, .coach-actions a):hover {
@@ -199,6 +226,38 @@
 [data-theme="dark"] .coach-panel .student-progress {
   background: linear-gradient(140deg, #322c40, var(--night-card) 66%);
   border-color: #544565;
+}
+
+[data-theme="dark"] :is(.coach-panel button[aria-pressed="true"], .coach-drawer nav a.active) {
+  background: linear-gradient(135deg, var(--neon-violet-surface), #29213e);
+  color: #f2e3ff;
+  border-color: var(--neon-violet-edge);
+  box-shadow: inset 0 0 0 1px #b777ff30;
+}
+
+[data-theme="dark"] .coach-drawer nav a.active::before {
+  background: var(--neon-violet);
+  box-shadow: 0 0 8px #c784ff75;
+}
+
+[data-theme="dark"] .coach-drawer nav a.active .interface-icon {
+  color: var(--neon-violet);
+  filter: drop-shadow(0 0 4px #c784ff55);
+}
+
+[data-theme="dark"] :is(.public-home .public-button, .coach-panel .coach-title .coach-primary) {
+  background-color: #7947b1;
+  border-color: var(--neon-violet-edge);
+  color: #fff;
+}
+
+[data-theme="dark"] :is(.public-home .public-button, .coach-panel .coach-title .coach-primary):hover {
+  background-color: #8754c0;
+  color: #fff;
+}
+
+[data-theme="dark"] :is(.theme-toggle, .coach-drawer nav a, .public-home a):focus-visible {
+  outline-color: var(--neon-violet);
 }
 [data-theme="dark"] .public-home {
   background: radial-gradient(ellipse at 82% 0%, #173336 0%, transparent 36%), var(--night-bg);

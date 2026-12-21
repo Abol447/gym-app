@@ -13,9 +13,19 @@ function ExercisePicker({ library, selectedId, onSelect, loading }) {
   const [muscle, setMuscle] = useState('');
   const [open, setOpen] = useState(false);
   const trigger = useRef(null);
+  const picker = useRef(null);
   const panelId = useId();
   const matches = filterExercises(library, search, muscle);
   const selected = library.find(item => item.id === selectedId);
+
+  useEffect(() => {
+    if (!open) return;
+    function closeOutside(event) {
+      if (!picker.current?.contains(event.target)) setOpen(false);
+    }
+    document.addEventListener('pointerdown', closeOutside);
+    return () => document.removeEventListener('pointerdown', closeOutside);
+  }, [open]);
 
   function choose(id) {
     onSelect(id);
@@ -23,8 +33,8 @@ function ExercisePicker({ library, selectedId, onSelect, loading }) {
     trigger.current.focus();
   }
 
-  return <div className="exercise-picker" onBlur={event => {
-    if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false);
+  return <div ref={picker} className="exercise-picker" onBlur={event => {
+    if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) setOpen(false);
   }} onKeyDown={event => {
     if (open && event.key === 'Escape') {
       event.preventDefault();
@@ -76,6 +86,7 @@ export default function ProgramEditor({ students, busy, onSubmit, initialProgram
   }));
   const exerciseList = useRef(null);
   const [selectedDay, setSelectedDay] = useState(initialProgram?.exercises?.[0]?.days?.[0] || 'sat');
+  const dayExercises = form.exercises.filter(exercise => exercise.days.includes(selectedDay));
   const [error, setError] = useState('');
   const [requestedStudents, setRequestedStudents] = useState([]);
   const [requestBusy, setRequestBusy] = useState(false);
@@ -116,7 +127,8 @@ export default function ProgramEditor({ students, busy, onSubmit, initialProgram
       let group = source.superset || 1;
       while (!source.superset && used.has(group)) group += 1;
       const exercises = current.exercises.map(exercise => exercise.key === key ? { ...exercise, superset: group } : exercise);
-      const lastIndex = exercises.findLastIndex(exercise => exercise.superset === group);
+      let lastIndex = exercises.length - 1;
+      while (exercises[lastIndex].superset !== group) lastIndex--;
       exercises.splice(lastIndex + 1, 0, { ...newExercise(), superset: group, days: [...source.days], weeks: [...source.weeks] });
       return { ...current, exercises };
     });
@@ -142,10 +154,6 @@ export default function ProgramEditor({ students, busy, onSubmit, initialProgram
   }
   return <form className="program-editor" onSubmit={event => {
     event.preventDefault();
-    if (!editing && !student?.weight) {
-      setError('شاگرد باید ابتدا مشخصات بدنی خود را ثبت کند.');
-      return;
-    }
     const validUntil = form.validUntil.trim() ? persianDateToISO(form.validUntil) : null;
     if (form.validUntil.trim() && !validUntil) {
       setError('تاریخ شمسی معتبر را با قالب سال/ماه/روز وارد کنید، مثلاً ۱۴۰۵/۰۹/۱۲.');
@@ -239,7 +247,7 @@ export default function ProgramEditor({ students, busy, onSubmit, initialProgram
         </>}
         {members.map(member => {
           const exercise = member;
-          const index = form.exercises.indexOf(member);
+          const index = dayExercises.indexOf(member);
           return <details open hidden={!exercise.days.includes(selectedDay)} key={exercise.key} className="exercise-editor"
         onInvalidCapture={event => { setSelectedDay(exercise.days[0]); event.currentTarget.open = true; }}>
         <summary>حرکت {Number(index + 1).toLocaleString('fa-IR')}{exercise.name && ` · ${exercise.name}`}{exercise.superset && ` · سوپرست ${Number(exercise.superset).toLocaleString('fa-IR')}`}</summary>
@@ -280,10 +288,10 @@ export default function ProgramEditor({ students, busy, onSubmit, initialProgram
       <button type="button" disabled={form.exercises.length >= 100} onClick={() => addSupersetExercise(exercise.key)}>+ افزودن حرکت به سوپرست</button>
       </div>})}
       </div>
-      {!form.exercises.some(exercise => exercise.days.includes(selectedDay)) && <p>برای این روز حرکتی اضافه نشده است.</p>}
+      {!dayExercises.length && <p>برای این روز حرکتی اضافه نشده است.</p>}
       <button type="button" disabled={form.exercises.length >= 100} onClick={() => {
         for (const card of exerciseList.current.querySelectorAll('details.exercise-editor')) card.open = false;
-        const previous = form.exercises.filter(exercise => exercise.days.includes(selectedDay)).at(-1);
+        const previous = dayExercises.at(-1);
         change('exercises', [...form.exercises, {
           ...newExercise(), days: [selectedDay], weeks: [...(previous?.weeks || [])],
         }]);
