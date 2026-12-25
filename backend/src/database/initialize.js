@@ -117,6 +117,11 @@ const schemaStatements = [
 
 export async function initializeDatabase() {
   for (const statement of schemaStatements) await pool.query(statement);
+  const [previousRoleColumns] = await pool.query("SHOW COLUMNS FROM users LIKE 'previous_management_role'");
+  if (!previousRoleColumns.length) {
+    try { await pool.query('ALTER TABLE users ADD COLUMN previous_management_role VARCHAR(32) NULL'); }
+    catch (error) { if (error.code !== 'ER_DUP_FIELDNAME') throw error; }
+  }
   await pool.query(`CREATE TABLE IF NOT EXISTS coach_feedback (
     id CHAR(36) PRIMARY KEY,
     coach_id CHAR(36) NOT NULL,

@@ -46,6 +46,8 @@ function CoachRoster({ coach, onClose }) {
 
 export default function PlatformDashboard({ user }) {
   const [selectedCoach, setSelectedCoach] = useState(null);
+  const [managerFormOpen, setManagerFormOpen] = useState(false);
+  const [initialPassword, setInitialPassword] = useState('');
   const [result, setResult] = useState(null);
   const [search, setSearch] = useState('');
   const [sort, setSort] = useState('newest');
@@ -100,8 +102,65 @@ export default function PlatformDashboard({ user }) {
     } catch (error) { setError(error.message); }
     finally { setBusy(false); }
   }
+  async function saveManagementAccess(path, method, payload) {
+    setBusy(true);
+    setError('');
+    setNotice('');
+    try {
+      const response = await authenticatedFetch(api + '/platform/' + path, {
+        method,
+        headers: { Authorization: 'Bearer ' + getToken(), 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.message);
+      setNotice(data.message);
+      setAttempt(value => value + 1);
+      return data;
+    } catch (error) { setError(error.message); }
+    finally { setBusy(false); }
+  }
+
+  async function createManager(event) {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const fields = new FormData(form);
+    const result = await saveManagementAccess('managers', 'POST', {
+      name: fields.get('name'),
+      mobile: fields.get('mobile').replace(/[۰-۹٠-٩]/g, digit => String(digit.charCodeAt(0) % 16)),
+    });
+    if (result) {
+      form.reset();
+      setInitialPassword(result.password);
+      setManagerFormOpen(false);
+    }
+  }
+
+  function toggleManagementAccess(item) {
+    const enabled = item.role !== 'superadmin';
+    const action = enabled ? 'اعطا' : 'لغو';
+    if (window.confirm('دسترسی مدیر کل برای «' + item.name + '» ' + action + ' شود؟')) {
+      void saveManagementAccess('users/' + item.id + '/management-access', 'PATCH', { enabled });
+    }
+  }
   return <main className="coach-panel" dir="rtl"><header className="coach-header"><nav className="coach-header-nav"><b>مدیریت کل سامانه · {user.name}</b><a href="/platform/exercises">بانک حرکات</a><a href="/platform/feedback">انتقادات و پیشنهادات</a></nav><button type="button" onClick={() => { clearSession(); window.location.replace('/login'); }}>خروج از حساب</button></header>
-    <div className="coach-content"><h1>کاربران سامانه</h1><p>مربی‌ها، شاگردان و وضعیت دسترسی آن‌ها</p>
+    <div className="coach-content">
+      <div className="coach-title"><h1>کاربران سامانه</h1>
+        <button type="button" className="coach-primary" aria-expanded={managerFormOpen} disabled={busy}
+          onClick={() => setManagerFormOpen(value => !value)}>افزودن مدیر کل</button>
+      </div>
+      {managerFormOpen && <form className="coach-card program-editor" onSubmit={createManager}>
+        <div className="coach-form">
+          <label>نام مدیر<input name="name" required minLength={2} maxLength={150} disabled={busy} /></label>
+          <label>شماره همراه<input name="mobile" type="tel" inputMode="numeric" dir="ltr" required maxLength={11} disabled={busy} /></label>
+        </div>
+        <button type="submit" className="coach-primary" disabled={busy}>ساخت حساب مدیر</button>
+      </form>}
+      {initialPassword && <section className="coach-card">
+        <p>رمز اولیه مدیر جدید را ذخیره کنید.</p>
+        <p><code dir="ltr">{initialPassword}</code></p>
+        <button type="button" onClick={() => setInitialPassword('')}>بستن</button>
+      </section>}
       <div className="coach-student-filters">
         <label>جست‌وجوی نام یا شماره همراه<input value={search} disabled={busy} onChange={event => { setSearch(event.target.value); setPage(1); }} /></label>
         <label>مرتب‌سازی<select value={sort} disabled={busy} onChange={event => { setSort(event.target.value); setPage(1); }}>
@@ -112,13 +171,18 @@ export default function PlatformDashboard({ user }) {
       </div>
       {error && <p className="coach-feedback" role="alert">{error}<button type="button" onClick={() => setAttempt(value => value + 1)}>تلاش دوباره</button></p>}
       {notice && <SuccessToast key={notice}>{notice}</SuccessToast>}{loading && <p role="status">در حال دریافت کاربران…</p>}
-      {result && <section className="coach-card"><div className="coach-table"><table><thead><tr><th>نام</th><th>شماره همراه</th><th>نقش</th><th>تاریخ ثبت‌نام</th><th>شاگردان</th><th>اعتبار پنل</th><th>وضعیت</th></tr></thead><tbody>{result.users.map(item => <tr key={item.id}><th scope="row">{item.name}</th><td dir="ltr">{item.mobile}</td><td>{roles[item.role] || item.role}</td><td>{item.createdAt ? registrationDate.format(new Date(item.createdAt)) : "—"}</td><td>{item.role === "coach" ? <button type="button" onClick={() => setSelectedCoach(item)}>{Number(item.studentCount ?? 0).toLocaleString("fa-IR")} شاگرد · جزئیات</button> : "—"}</td><td>{item.role === 'coach' ? <>
+      {result && <section className="coach-card"><div className="coach-table"><table><thead><tr><th>نام</th><th>شماره همراه</th><th>نقش</th><th>تاریخ ثبت‌نام</th><th>شاگردان</th><th>اعتبار پنل</th><th>وضعیت</th><th>دسترسی مدیریت</th></tr></thead><tbody>{result.users.map(item => <tr key={item.id}><th scope="row">{item.name}</th><td dir="ltr">{item.mobile}</td><td>{roles[item.role] || item.role}</td><td>{item.createdAt ? registrationDate.format(new Date(item.createdAt)) : "—"}</td><td>{item.role === "coach" ? <button type="button" onClick={() => setSelectedCoach(item)}>{Number(item.studentCount ?? 0).toLocaleString("fa-IR")} شاگرد · جزئیات</button> : "—"}</td><td>{item.role === 'coach' ? <>
   <span>{Number(item.remainingDays) > 0 ? Number(item.remainingDays).toLocaleString('fa-IR') + ' روز مانده' : '۰ روز · منقضی'}</span>
   <form className="coach-actions coach-credit-form" onSubmit={event => addCoachCredit(event, item.id)}>
     <input name="days" type="number" min={1} max={3650} step={1} required placeholder="روز" aria-label={'روزهای شارژ ' + item.name} disabled={busy || loading} />
     <button type="submit" disabled={busy || loading}>شارژ</button>
   </form>
-</> : '—'}</td><td>{item.role === 'superadmin' ? statuses[item.status] : <select aria-label={`وضعیت ${item.name}`} disabled={busy || loading} value={item.status} onChange={event => changeStatus(item.id, event.target.value)}>{Object.entries(statuses).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select>}</td></tr>)}</tbody></table></div>
+</> : '—'}</td><td>{item.id === user.id ? statuses[item.status] : <select aria-label={`وضعیت ${item.name}`} disabled={busy || loading} value={item.status} onChange={event => changeStatus(item.id, event.target.value)}>{Object.entries(statuses).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select>}</td>
+    <td>{item.id !== user.id && (item.role === 'superadmin' ? item.previousManagementRole : item.status === 'active')
+      ? <button type="button" disabled={busy || loading} onClick={() => toggleManagementAccess(item)}>
+          {item.role === 'superadmin' ? 'لغو دسترسی مدیر کل' : 'اعطای دسترسی مدیر کل'}
+        </button>
+      : '—'}</td></tr>)}</tbody></table></div>
         {!result.users.length && <p>کاربری پیدا نشد.</p>}
         <div className="student-pagination"><button disabled={busy || loading || page === 1} onClick={() => setPage(value => value - 1)}>قبلی</button><span>صفحه {page.toLocaleString('fa-IR')} · {result.total.toLocaleString('fa-IR')} کاربر</span><button disabled={busy || loading || page >= result.pages} onClick={() => setPage(value => value + 1)}>بعدی</button></div>
       </section>}
