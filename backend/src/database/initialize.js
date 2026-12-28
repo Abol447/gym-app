@@ -40,10 +40,17 @@ const schemaStatements = [
     id CHAR(36) PRIMARY KEY, coach_id CHAR(36) NOT NULL, student_id CHAR(36) NOT NULL,
     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP, valid_until DATE NULL,
     started_at TIMESTAMP NULL,
-    status ENUM('active','completed','cancelled') NOT NULL DEFAULT 'active',
+    status ENUM('active','completed','cancelled','pending') NOT NULL DEFAULT 'active',
     CONSTRAINT fk_programs_coach FOREIGN KEY (coach_id) REFERENCES users(id),
     CONSTRAINT fk_programs_student FOREIGN KEY (student_id) REFERENCES users(id),
     INDEX idx_programs_coach (coach_id), INDEX idx_programs_student (student_id)
+  ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci`,
+  `CREATE TABLE IF NOT EXISTS workout_sessions (
+    id CHAR(36) PRIMARY KEY, program_id CHAR(36) NOT NULL,
+    finished_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    duration_seconds INT UNSIGNED NOT NULL, recorded_sets JSON NOT NULL,
+    CONSTRAINT fk_workout_sessions_program FOREIGN KEY (program_id) REFERENCES programs(id) ON DELETE CASCADE,
+    INDEX idx_workout_sessions_history (program_id, finished_at, id)
   ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci`,
   `CREATE TABLE IF NOT EXISTS body_measurements (
     id CHAR(36) PRIMARY KEY, student_id CHAR(36) NOT NULL, weight DECIMAL(6,2) NULL,
@@ -202,11 +209,30 @@ export async function initializeDatabase() {
     }
   }
   const [supersetColumns] = await pool.query("SHOW COLUMNS FROM program_exercises LIKE 'superset'");
+  const [setTypeColumns] = await pool.query("SHOW COLUMNS FROM program_exercises LIKE 'set_type'");
+  if (!setTypeColumns.length) {
+    try { await pool.query('ALTER TABLE program_exercises ADD COLUMN set_type VARCHAR(10) NULL'); }
+    catch (error) { if (error.code !== 'ER_DUP_FIELDNAME') throw error; }
+  }
+  const [setLoadColumns] = await pool.query("SHOW COLUMNS FROM program_exercises LIKE 'set_load'");
+  const [setDescriptionColumns] = await pool.query("SHOW COLUMNS FROM program_exercises LIKE 'set_description'");
+  if (!setDescriptionColumns.length) {
+    try { await pool.query('ALTER TABLE program_exercises ADD COLUMN set_description TEXT NULL'); }
+    catch (error) { if (error.code !== 'ER_DUP_FIELDNAME') throw error; }
+  }
+  if (!setLoadColumns.length) {
+    try { await pool.query('ALTER TABLE program_exercises ADD COLUMN set_load VARCHAR(80) NULL'); }
+    catch (error) { if (error.code !== 'ER_DUP_FIELDNAME') throw error; }
+  }
   if (!supersetColumns.length) {
     try { await pool.query('ALTER TABLE program_exercises ADD COLUMN superset SMALLINT UNSIGNED NULL'); }
     catch (error) { if (error.code !== 'ER_DUP_FIELDNAME') throw error; }
   }
   const [startColumns] = await pool.query("SHOW COLUMNS FROM programs LIKE 'started_at'");
+  const [[programStatusColumn]] = await pool.query("SHOW COLUMNS FROM programs LIKE 'status'");
+  if (!programStatusColumn.Type.includes("'pending'")) {
+    await pool.query("ALTER TABLE programs MODIFY status ENUM('active','completed','cancelled','pending') NOT NULL DEFAULT 'active'");
+  }
   if (!startColumns.length) {
     try { await pool.query('ALTER TABLE programs ADD COLUMN started_at TIMESTAMP NULL'); }
     catch (error) { if (error.code !== 'ER_DUP_FIELDNAME') throw error; }

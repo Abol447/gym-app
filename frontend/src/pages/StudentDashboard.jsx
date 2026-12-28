@@ -9,13 +9,23 @@ import MeasurementChart from '../components/MeasurementChart.jsx';
 import ChangePassword from '../components/ChangePassword.jsx';
 import './CoachDashboard.css';
 
-const statusLabels = { active: 'فعال', completed: 'تکمیل‌شده', cancelled: 'لغوشده' };
+const statusLabels = { active: 'فعال', completed: 'تکمیل‌شده', cancelled: 'لغوشده', pending: 'قفل' };
 const number = new Intl.NumberFormat('fa-IR');
 const date = new Intl.DateTimeFormat('fa-IR', { timeZone: 'Asia/Tehran' });
 function logout() { clearSession(); window.location.replace('/login'); }
 
 export default function StudentDashboard({ user }) {
   const [passwordOpen, setPasswordOpen] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menu = useRef(null);
+  useEffect(() => {
+    const mobile = window.matchMedia('(max-width: 760px)');
+    const closeOnDesktop = event => {
+      if (!event.matches && menu.current?.open) menu.current.close();
+    };
+    mobile.addEventListener('change', closeOnDesktop);
+    return () => mobile.removeEventListener('change', closeOnDesktop);
+  }, []);
   const [chartOpen, setChartOpen] = useState(false);
   const [data, setData] = useState(null);
   const [page, setPage] = useState(1);
@@ -64,7 +74,7 @@ export default function StudentDashboard({ user }) {
     if (selected) detail.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }, [selected]);
   useEffect(() => {
-    if (data?.programs.some(program => program.id === selected && program.status === 'completed')) setSelected(null);
+    if (data?.programs.some(program => program.id === selected && ['completed', 'pending'].includes(program.status))) setSelected(null);
   }, [data, selected]);
 
   async function sendExtension(id) {
@@ -79,18 +89,45 @@ export default function StudentDashboard({ user }) {
     finally { setRequesting(''); }
   }
 
+  const shortcuts = [
+    ['program', 'برنامه‌ها', '#student-programs', () => setProgramTab('training')],
+    ['nutrition', 'برنامه غذایی', '#student-programs', () => setProgramTab('nutrition')],
+    ['library', 'مکمل و ویتامین', '#student-programs', () => setProgramTab('supplements')],
+    ['reports', 'روند تغییرات', '#student-progress', () => setChartOpen(true)],
+    ['dashboard', 'مربی‌ها', '#student-coaches'],
+  ];
+
   return <main className="coach-panel student-panel" dir="rtl">
     <header className="coach-header">
       <a href="/student">مربی من · پنل شاگرد</a>
+      <button className="student-menu-trigger" type="button" aria-label="باز کردن منوی شاگرد"
+        aria-controls="student-menu" aria-expanded={menuOpen} onClick={() => {
+          menu.current.showModal();
+          setMenuOpen(true);
+        }}><InterfaceIcon name="menu" /></button>
       {data && !error && <nav className="student-quick-nav" aria-label="دسترسی سریع">
-        <a href="#student-programs" onClick={() => setProgramTab('training')}>برنامه‌ها</a>
-        <a href="#student-programs" onClick={() => setProgramTab('nutrition')}>برنامه غذایی</a>
-        <a href="#student-programs" onClick={() => setProgramTab('supplements')}>مکمل و ویتامین</a>
-        <a href="#student-progress" onClick={() => setChartOpen(true)}>روند تغییرات</a>
-        <a href="#student-coaches">مربی‌ها</a>
+        {shortcuts.map(([, label, href, action]) => <a key={label} href={href} onClick={action}>{label}</a>)}
       </nav>}
       <div className="coach-actions"><button type="button" onClick={() => setPasswordOpen(true)}>تغییر رمز عبور</button><button type="button" onClick={logout}>خروج از حساب</button></div>
     </header>
+    <dialog ref={menu} id="student-menu" className="coach-sidebar coach-drawer student-drawer" aria-label="منوی شاگرد"
+      onClose={() => setMenuOpen(false)} onClick={event => {
+        if (event.target === event.currentTarget && event.clientX < event.currentTarget.getBoundingClientRect().left) menu.current.close();
+      }}>
+      <button className="coach-drawer-close" type="button" aria-label="بستن منو" onClick={() => menu.current.close()}>
+        <InterfaceIcon name="close" />
+      </button>
+      {data && !error && <nav aria-label="دسترسی سریع">
+        {shortcuts.map(([icon, label, href, action]) => <a key={label} href={href} onClick={() => {
+          menu.current.close();
+          action?.();
+        }}><InterfaceIcon name={icon} />{label}</a>)}
+      </nav>}
+      <div className="coach-sidebar-bottom">
+        <button type="button" onClick={() => { menu.current.close(); setPasswordOpen(true); }}><InterfaceIcon name="lock" />تغییر رمز عبور</button>
+        <button type="button" onClick={logout}><InterfaceIcon name="logout" />خروج از حساب</button>
+      </div>
+    </dialog>
     <div className="coach-content">
       <div className="student-welcome">
         <div><h1>سلام، {data?.student.name || user.name}</h1><p>برنامه‌های تمرینی و روند تغییر اندازه‌های بدنی شما</p></div>
@@ -182,10 +219,10 @@ export default function StudentDashboard({ user }) {
                 <th scope="col">اعتبار تا</th><th scope="col">وضعیت</th><th scope="col">جزئیات</th></tr></thead>
               <tbody>{data.programs.map(program => <tr key={program.id}>
                 <th scope="row">{program.title || 'بدون عنوان'}</th><td>{program.coachName}</td>
-                <td>{date.format(new Date(program.startedAt || program.createdAt))}</td>
+                <td>{program.status === 'pending' ? '—' : date.format(new Date(program.startedAt || program.createdAt))}</td>
                 <td>{program.validUntil ? date.format(new Date(program.validUntil)) : '—'}</td>
                 <td><span className="coach-status" data-status={program.status}>{statusLabels[program.status]}</span></td>
-                <td>{program.status === 'completed' ? <div>
+                <td>{program.status === 'pending' ? <span>در انتظار فعال‌سازی مربی</span> : program.status === 'completed' ? <div>
                   {program.extensionStatus === 'pending' ? <span>در انتظار پاسخ مربی</span> : <>
                     {program.extensionStatus === 'rejected' && <p>درخواست قبلی رد شد.</p>}
                     <button type="button" disabled={Boolean(requesting)} onClick={() => sendExtension(program.id)}>درخواست تمدید</button>

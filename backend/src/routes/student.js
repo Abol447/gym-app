@@ -7,6 +7,7 @@ import { authenticate } from '../middleware/authenticate.js';
 import { getProgramDetails } from '../repositories/programRepository.js';
 import { programStatusExpression, todayInTehran } from '../programStatus.js';
 import { measurementSchema, insertMeasurements } from '../measurements.js';
+import { workoutReport } from '../workoutSessions.js';
 
 const router = Router();
 router.use(authenticate, async (req, res, next) => {
@@ -100,7 +101,49 @@ router.get('/programs/:id', async (req, res) => {
   const program = await getProgramDetails({ id: req.params.id, clubId: req.auth.clubId, studentId: req.auth.sub });
   if (!program) return res.status(404).json({ message: 'برنامه پیدا نشد.' });
   if (program.status === 'completed') return res.status(403).json({ message: 'اعتبار برنامه به پایان رسیده است. برای دسترسی دوباره درخواست تمدید بفرستید.' });
+  if (program.status === 'pending') return res.status(403).json({ message: 'برنامه هنوز توسط مربی فعال نشده است.' });
   res.json(program);
+});
+
+const workoutSchema = z.object({
+  id: z.uuid(),
+  durationSeconds: z.number().int().min(0).max(604800),
+  sets: z.array(z.object({
+    exerciseId: z.uuid(),
+    weight: z.number().min(0).max(2000).multipleOf(0.01),
+    reps: z.number().int().min(1).max(1000),
+  })).min(1).max(500),
+});
+
+router.post('/programs/:id/workout-sessions', async (req, res) => {
+  const parsed = workoutSchema.safeParse(req.body);
+  if (!parsed.success) return res.status(400).json({ message: 'وزن، تکرار یا مدت جلسه معتبر نیست.' });
+  const { id, durationSeconds, sets } = parsed.data;
+  const program = await getProgramDetails({ id: req.params.id, clubId: req.auth.clubId, studentId: req.auth.sub });
+  if (!program) return res.status(404).json({ message: 'برنامه پیدا نشد.' });
+  const [existing] = await pool.execute(
+    'SELECT id,finished_at AS finishedAt,duration_seconds AS durationSeconds,recorded_sets AS sets FROM workout_sessions WHERE id=? AND program_id=?',
+    [id, program.id],
+  );
+  if (existing.length) return res.json(workoutReport(existing[0]));
+  if (program.status !== 'active') return res.status(403).json({ message: 'فقط برای برنامهٔ فعال می‌توانید جلسه ثبت کنید.' });
+  const names = new Map(program.exercises.map(exercise => [exercise.id, exercise.name]));
+  if (sets.some(set => !names.has(set.exerciseId))) return res.status(409).json({ message: 'حرکات برنامه تغییر کرده‌اند. صفحهٔ برنامه را دوباره باز کنید.' });
+  const snapshot = sets.map(set => ({ ...set, name: names.get(set.exerciseId) }));
+  await pool.execute(
+    `INSERT INTO workout_sessions (id,program_id,duration_seconds,recorded_sets)
+     SELECT ?,p.id,?,? FROM programs p LEFT JOIN program_details d ON d.program_id=p.id
+     WHERE p.id=? AND p.student_id=? AND p.status='active' AND (p.valid_until IS NULL OR p.valid_until>=?)
+       AND COALESCE(d.revision,1)=?
+     ON DUPLICATE KEY UPDATE workout_sessions.id=workout_sessions.id`,
+    [id, durationSeconds, JSON.stringify(snapshot), program.id, req.auth.sub, todayInTehran(), program.revision],
+  );
+  const [[saved]] = await pool.execute(
+    'SELECT id,finished_at AS finishedAt,duration_seconds AS durationSeconds,recorded_sets AS sets FROM workout_sessions WHERE id=? AND program_id=?',
+    [id, program.id],
+  );
+  if (!saved) return res.status(409).json({ message: 'جلسه ذخیره نشد. وضعیت و حرکات برنامه را دوباره بررسی کنید.' });
+  res.json(workoutReport(saved));
 });
 
 router.post('/programs/:id/extension', async (req, res) => {
@@ -139,7 +182,7 @@ router.get('/programs/:id/videos/:filename', async (req, res) => {
     `SELECT e.id FROM program_exercises e JOIN programs p ON p.id=e.program_id
      JOIN users student ON student.id=p.student_id JOIN users coach ON coach.id=p.coach_id
      WHERE p.id=? AND p.student_id=? AND student.club_id=? AND coach.club_id=? AND e.video_url IN (?,?)
-     AND (${programStatusExpression()}) <> 'completed' LIMIT 1`,
+     AND (${programStatusExpression()}) NOT IN ('completed','pending') LIMIT 1`,
     [id, req.auth.sub, req.auth.clubId, req.auth.clubId, ...exerciseVideoReferences(filename)],
   );
   if (!video) return res.status(404).json({ message: 'ویدئو پیدا نشد.' });

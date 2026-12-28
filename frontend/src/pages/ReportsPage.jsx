@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import MeasurementChart from '../components/MeasurementChart.jsx';
+import { CoachWorkoutReports } from '../components/WorkoutReport.jsx';
 import { measurementFields } from '../utils/measurementFields.js';
 import PersianDatePicker from '../components/PersianDatePicker.jsx';
 import './CoachDashboard.css';
@@ -127,6 +128,7 @@ function ReportsPage() {
         {student && <ReportTable title="اندازه‌گیری‌های ورزشکار" filename="measurements" headers={['تاریخ', ...fields.map(([, label]) => label)]} rows={measurements.map(item => [displayDate(item.measuredAt), ...fields.map(([key]) => item[key])])} />}
       </>}
     </div>
+    <CoachWorkoutReports />
   </main>;
 }
 

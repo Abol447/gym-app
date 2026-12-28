@@ -8,7 +8,7 @@ import ProgramView from '../components/ProgramView.jsx';
 import DeleteProgramModal from '../components/DeleteProgramModal.jsx';
 import CoachStudentModal from '../components/CoachStudentModal.jsx';
 
-const labels = { active: 'فعال', completed: 'تکمیل‌شده', cancelled: 'لغوشده' };
+const labels = { active: 'فعال', completed: 'تکمیل‌شده', cancelled: 'لغوشده', pending: 'در انتظار فعال‌سازی' };
 const number = new Intl.NumberFormat('fa-IR');
 const date = new Intl.DateTimeFormat('fa-IR', { timeZone: 'Asia/Tehran' });
 const normalizeSearch = value => String(value ?? '').normalize('NFKC')
@@ -82,6 +82,7 @@ export default function CoachDashboard({ user, creating, editingId, copyId }) {
   }
 
   async function changeStatus(id, status) {
+    if (busy) return;
     setBusy(true);
     setError('');
     setNotice('');
@@ -91,7 +92,8 @@ export default function CoachDashboard({ user, creating, editingId, copyId }) {
         ...current,
         programs: current.programs.map((program) => program.id === id ? { ...program, status } : program),
       }));
-      setNotice('وضعیت برنامه به‌روزرسانی شد.');
+      setAttempt(value => value + 1);
+      setNotice(status === 'pending' ? 'برنامه برای شاگرد قفل شد.' : 'برنامه برای شاگرد فعال شد.');
     } catch (error) {
       report(error);
     } finally {
@@ -223,16 +225,24 @@ export default function CoachDashboard({ user, creating, editingId, copyId }) {
                   <button className="coach-program-view" type="button" disabled={busy} onClick={() => setSelectedProgram(program.id)}>مشاهده</button>
                   <a className="coach-program-edit" href={'/coach/programs/' + program.id + '/edit'}>ویرایش</a>
                   <a className="coach-program-edit" href={'/coach/programs/new?copy=' + encodeURIComponent(program.id)}>کپی برنامه</a>
-                  {program.status === 'cancelled' && <button className="coach-primary" type="button" disabled={busy}
-                    onClick={() => changeStatus(program.id, 'active')}>فعال‌سازی</button>}
                   <button className="program-delete-button" type="button" disabled={busy} onClick={() => { setDeleteError(''); setDeleteTarget(program); }}>حذف برنامه</button>
                 </>;
                 return <tr key={program.id}>
                 <td>{program.studentName}</td>
                 <td>{program.title || 'بدون عنوان'}</td>
-                <td>{date.format(new Date(program.startedAt || program.createdAt))}</td>
+                <td>{program.status === 'pending' ? '—' : date.format(new Date(program.startedAt || program.createdAt))}</td>
                 <td>{program.validUntil ? date.format(new Date(program.validUntil)) : '—'}</td>
-                <td><span className="coach-status" data-status={program.status}>{labels[program.status]}</span></td>
+                <td>{program.status === 'completed' ? (
+                  <span className="coach-status" data-status={program.status}>{labels[program.status]}</span>
+                ) : (
+                  <select value={program.status} disabled={busy}
+                    aria-label={`وضعیت برنامهٔ ${program.title || 'بدون عنوان'} برای ${program.studentName}`}
+                    onChange={event => changeStatus(program.id, event.target.value)}>
+                    {program.status === 'cancelled' && <option value="cancelled" disabled>لغوشده</option>}
+                    <option value="active">فعال</option>
+                    {program.status !== 'cancelled' && <option value="pending">قفل‌شده</option>}
+                  </select>
+                )}</td>
                 <td>
                   <div className="coach-program-actions">{actions}</div>
                   <div className="coach-program-mobile-actions">

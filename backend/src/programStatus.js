@@ -6,6 +6,7 @@ export function todayInTehran(now = new Date()) {
 }
 
 export function programStatusExpression(alias = 'p') {
-  return `CASE WHEN ${alias}.valid_until < '${todayInTehran()}' THEN 'completed'
+  return `CASE WHEN ${alias}.status='pending' THEN 'pending'
+    WHEN ${alias}.valid_until < '${todayInTehran()}' THEN 'completed'
     WHEN ${alias}.status='cancelled' THEN 'cancelled' ELSE 'active' END`;
 }

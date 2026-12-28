@@ -16,5 +16,6 @@ async function request(path, signal, method = 'GET', body) {
 }
 export const getStudentDashboard = (page, signal) => request('?page=' + page, signal);
 export const getStudentProgram = id => request('/programs/' + id);
+export const saveWorkoutSession = (programId, session) => request('/programs/' + programId + '/workout-sessions', undefined, 'POST', session);
 export const requestExtension = id => request('/programs/' + id + '/extension', undefined, 'POST');
 export const saveMeasurements = measurements => request('/measurements', undefined, 'POST', measurements);

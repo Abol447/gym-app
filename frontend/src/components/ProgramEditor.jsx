@@ -2,6 +2,7 @@ import React, { useEffect, useId, useRef, useState } from 'react';
 import { getExerciseLibrary, requestLibraryExercise, requestMeasurements } from '../api/coach.js';
 import { measurementFields, emptyMeasurements } from '../utils/measurementFields.js';
 import { weekdays } from '../utils/weekdays.js';
+import { setTypeLabels } from '../utils/setTypes.js';
 import { todayInPersian, persianDateAfterDays, persianDateToISO } from '../utils/persianDate.js';
 import PersianDatePicker from './PersianDatePicker.jsx';
 import InterfaceIcon from './InterfaceIcon.jsx';
@@ -120,16 +121,18 @@ export default function ProgramEditor({ students, busy, onSubmit, initialProgram
     setForm(current => ({ ...current, exercises: current.exercises.map(exercise =>
       exercise.key === key ? { ...exercise, [field]: value } : exercise) }));
   }
-  function addSupersetExercise(key) {
+  function addGroupedExercise(key, type) {
     setForm(current => {
       const source = current.exercises.find(exercise => exercise.key === key);
       const used = new Set(current.exercises.map(exercise => exercise.superset).filter(Boolean));
       let group = source.superset || 1;
       while (!source.superset && used.has(group)) group += 1;
-      const exercises = current.exercises.map(exercise => exercise.key === key ? { ...exercise, superset: group } : exercise);
+      const exercises = current.exercises.map(exercise => exercise.key === key ? { ...exercise, superset: group, setType: type } : exercise);
       let lastIndex = exercises.length - 1;
       while (exercises[lastIndex].superset !== group) lastIndex--;
-      exercises.splice(lastIndex + 1, 0, { ...newExercise(), superset: group, days: [...source.days], weeks: [...source.weeks] });
+      const next = { ...newExercise(), superset: group, setType: type, setDescription: source.setDescription, days: [...source.days], weeks: [...source.weeks] };
+      if (type === 'drop') Object.assign(next, { name: source.name, videoUrl: source.videoUrl, sets: source.sets, restSeconds: 0 });
+      exercises.splice(lastIndex + 1, 0, next);
       return { ...current, exercises };
     });
   }
@@ -241,16 +244,25 @@ export default function ProgramEditor({ students, busy, onSubmit, initialProgram
       {form.exercises.map((exercise, index) => {
         if (exercise.superset && form.exercises.findIndex(item => item.superset === exercise.superset) !== index) return null;
         const members = exercise.superset ? form.exercises.filter(item => item.superset === exercise.superset) : [exercise];
+        const type = exercise.setType || 'super';
         return <div key={exercise.key} hidden={!members.some(item => item.days.includes(selectedDay))} className={exercise.superset ? 'superset-group' : undefined}>
         {exercise.superset && <>
-          <strong>سوپرست {Number(exercise.superset).toLocaleString('fa-IR')}</strong>
+          <strong>{setTypeLabels[type]} {Number(exercise.superset).toLocaleString('fa-IR')}</strong>
+          <label>توضیح گروه (اختیاری)
+            <textarea rows={2} maxLength={1000} value={exercise.setDescription || ''}
+              onChange={event => {
+                const setDescription = event.target.value;
+                setForm(current => ({ ...current, exercises: current.exercises.map(item =>
+                  item.superset === exercise.superset ? { ...item, setDescription } : item) }));
+              }} />
+          </label>
         </>}
         {members.map(member => {
           const exercise = member;
           const index = dayExercises.indexOf(member);
           return <details open hidden={!exercise.days.includes(selectedDay)} key={exercise.key} className="exercise-editor"
         onInvalidCapture={event => { setSelectedDay(exercise.days[0]); event.currentTarget.open = true; }}>
-        <summary>حرکت {Number(index + 1).toLocaleString('fa-IR')}{exercise.name && ` · ${exercise.name}`}{exercise.superset && ` · سوپرست ${Number(exercise.superset).toLocaleString('fa-IR')}`}</summary>
+        <summary>{type === 'drop' ? 'مرحله' : 'حرکت'} {Number(type === 'drop' ? members.indexOf(member) + 1 : index + 1).toLocaleString('fa-IR')}{exercise.name && ` · ${exercise.name}`}</summary>
         <div className="coach-title">
           <button className="exercise-remove" type="button" aria-label="حذف حرکت" title="حذف حرکت" disabled={form.exercises.length === 1} onClick={() => change('exercises', form.exercises.filter(item => item.key !== exercise.key))}><InterfaceIcon name="close" /></button>
         </div>
@@ -280,12 +292,19 @@ export default function ProgramEditor({ students, busy, onSubmit, initialProgram
         </fieldset>}
         <div className="coach-form">
           <label>نام حرکت<input required maxLength={150} value={exercise.name} onChange={event => updateExercise(exercise.key, 'name', event.target.value)} /></label>
+          {type === 'drop' && <label>وزنه این مرحله<input maxLength={80} placeholder="مثلاً ۲۰ کیلو" value={exercise.setLoad || ''} onChange={event => updateExercise(exercise.key, 'setLoad', event.target.value)} /></label>}
           <label>تعداد ست<input required type="number" min={1} max={100} value={exercise.sets} onChange={event => updateExercise(exercise.key, 'sets', event.target.value)} /></label>
           <label>تکرار / مدت<input required maxLength={100} value={exercise.repetitions} onChange={event => updateExercise(exercise.key, 'repetitions', event.target.value)} placeholder="۱۲ یا ۳۰ ثانیه" /></label>
           <label>استراحت (ثانیه)<input required type="number" min={0} max={3600} value={exercise.restSeconds} onChange={event => updateExercise(exercise.key, 'restSeconds', event.target.value)} /></label>
         </div>
       </details>})}
-      <button type="button" disabled={form.exercises.length >= 100} onClick={() => addSupersetExercise(exercise.key)}>+ افزودن حرکت به سوپرست</button>
+      <div className="coach-actions">
+        {(exercise.superset ? [type] : Object.keys(setTypeLabels)).map(option => <button key={option}
+          type="button" disabled={form.exercises.length >= 100 || (option === 'triple' && members.length >= 3)}
+          onClick={() => addGroupedExercise(exercise.key, option)}>
+          {exercise.superset ? (option === 'drop' ? 'افزودن مرحله' : 'افزودن حرکت') : setTypeLabels[option]}
+        </button>)}
+      </div>
       </div>})}
       </div>
       {!dayExercises.length && <p>برای این روز حرکتی اضافه نشده است.</p>}
@@ -298,7 +317,7 @@ export default function ProgramEditor({ students, busy, onSubmit, initialProgram
       }}>+ افزودن حرکت</button>
     </fieldset>
     {error && <p className="coach-feedback" role="alert">{error}</p>}
-    <button className="coach-primary" type="submit" disabled={disabled}>{busy ? 'در حال ذخیره…' : editing ? 'ذخیره تغییرات برنامه' : 'ثبت و فعال‌سازی برنامه'}</button>
+    <button className="coach-primary" type="submit" disabled={disabled}>{busy ? 'در حال ذخیره…' : editing ? 'ذخیره تغییرات برنامه' : 'ثبت برنامه'}</button>
   </form>;
 }
 

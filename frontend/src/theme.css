@@ -300,3 +300,31 @@
   border-color: #a4cbbc;
 }
 [data-theme="light"] .public-faq summary::after { color: #367462; }
+
+/* Keep native controls readable when component hover rules are applied. */
+:root[data-theme="dark"] :is(.coach-panel, .form-panel, .admin-layout, .reports-page, dialog) select,
+:root[data-theme="dark"] :is(.coach-panel, .form-panel, .admin-layout, .reports-page, dialog) select:is(:hover, :focus, :focus-visible) {
+  color-scheme: dark;
+  background-color: var(--night-raised);
+  color: var(--night-text);
+  border-color: #74718e;
+}
+:root[data-theme="dark"] select :is(option, optgroup) {
+  background-color: var(--night-card);
+  color: var(--night-text);
+}
+:root[data-theme="dark"] :is(.coach-panel, .form-panel, .admin-layout, .reports-page, dialog) :is(input, textarea) {
+  color-scheme: dark;
+  background-color: var(--night-bg);
+  color: var(--night-text);
+  border-color: var(--night-border);
+}
+:root[data-theme="dark"] :is(input, textarea)::placeholder { color: #a6a7bb; opacity: 1; }
+:root[data-theme="dark"] :is(select, input, textarea):focus-visible {
+  outline: 2px solid #a78bfa;
+  outline-offset: 2px;
+}
+:root[data-theme="dark"] :is(.coach-panel, .form-panel, .admin-layout, .reports-page, dialog) :is(label, legend) {
+  color: var(--night-text);
+}
+:root[data-theme="dark"] .workout-report { border-color: var(--night-border); }

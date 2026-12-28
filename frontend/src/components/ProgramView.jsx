@@ -1,10 +1,12 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { getProgram, loadVideo } from '../api/coach.js';
 import { weekdays } from '../utils/weekdays.js';
+import { setTypeLabels } from '../utils/setTypes.js';
 import { measurementFields } from '../utils/measurementFields.js';
 import { getAdminProgram } from '../api/programs.js';
-import { getStudentProgram } from '../api/student.js';
+import { getStudentProgram, saveWorkoutSession } from '../api/student.js';
 import { getProgramWeek } from '../utils/programWeek.js';
+import { RecordWorkoutSet, WorkoutReport, WorkoutDialog } from './WorkoutReport.jsx';
 
 function ExercisePreview({ url, name, onPlay }) {
   const button = useRef(null);
@@ -82,21 +84,42 @@ export function VideoModal({ video, onClose }) {
 export default function ProgramView({ id, onClose, admin = false, student = false }) {
   const [program, setProgram] = useState(null);
   const [error, setError] = useState('');
-  const [day, setDay] = useState('');
+  const [day, setDay] = useState(() => student ? new Intl.DateTimeFormat('en-US', { weekday: 'short', timeZone: 'Asia/Tehran' }).format(new Date()).toLowerCase() : '');
   const [week, setWeek] = useState('auto');
   const [now, setNow] = useState(() => new Date());
   const [video, setVideo] = useState(null);
+  const [workout, setWorkout] = useState(null);
+  const [workoutBusy, setWorkoutBusy] = useState(false);
+  const [workoutError, setWorkoutError] = useState('');
+  const [workoutReport, setWorkoutReport] = useState(null);
+  const [workoutDialog, setWorkoutDialog] = useState(null);
   useEffect(() => {
     let active = true;
     setProgram(null);
-    setDay('');
+    setDay(student ? new Intl.DateTimeFormat('en-US', { weekday: 'short', timeZone: 'Asia/Tehran' }).format(new Date()).toLowerCase() : '');
     setWeek('auto');
     setVideo(null);
+    setWorkout(null);
+    setWorkoutReport(null);
+    setWorkoutError('');
     setError('');
-    (admin ? getAdminProgram(id) : student ? getStudentProgram(id) : getProgram(id)).then(result => { if (active) setProgram(result); })
+    (admin ? getAdminProgram(id) : student ? getStudentProgram(id) : getProgram(id)).then(result => {
+      if (!active) return;
+      setProgram(result);
+      if (student) {
+        try {
+          setWorkout(JSON.parse(sessionStorage.getItem('workout:' + result.id)));
+        } catch { /* The session can still be recorded with browser storage disabled. */ }
+      }
+    })
       .catch(error => { if (active) setError(error.message); });
     return () => { active = false; };
   }, [id, admin, student]);
+  useEffect(() => {
+    if (workout?.programId !== id) return;
+    try { sessionStorage.setItem('workout:' + id, JSON.stringify(workout)); }
+    catch { /* Keep the draft in memory if browser storage is unavailable. */ }
+  }, [id, workout]);
   useEffect(() => {
     const timer = setInterval(() => setNow(new Date()), 60000);
     return () => clearInterval(timer);
@@ -119,6 +142,25 @@ export default function ProgramView({ id, onClose, admin = false, student = fals
   }
   function showExerciseVideo(exercise) {
     setVideo({ name: exercise.name, url: exerciseVideoUrl(exercise) });
+  }
+  async function finishWorkout() {
+    if (workoutBusy || !workout?.sets.length) return;
+    setWorkoutBusy(true);
+    setWorkoutError('');
+    try {
+      const report = await saveWorkoutSession(id, {
+        id: workout.id, sets: workout.sets,
+        durationSeconds: Math.max(0, Math.floor((Date.now() - workout.startedAt) / 1000)),
+      });
+      setWorkoutReport(report);
+      setWorkout(null);
+      try { sessionStorage.removeItem('workout:' + id); }
+      catch { /* The session is already saved on the server. */ }
+    } catch (error) {
+      setWorkoutError(error.message);
+    } finally {
+      setWorkoutBusy(false);
+    }
   }
   return <section className="coach-card">
     <div className="coach-title"><h2>{program?.title || 'جزئیات برنامه'}</h2><button type="button" onClick={onClose}>بستن جزئیات</button></div>
@@ -174,24 +216,67 @@ export default function ProgramView({ id, onClose, admin = false, student = fals
         </span>
       </label></div>}
       {(day || selectedWeek) && !visibleExercises.length && <p>برای هفته و روز انتخاب‌شده حرکتی ثبت نشده است.</p>}
+      {student && program.status === 'active' && <section className="workout-report">
+        <h3>ثبت جلسهٔ تمرین</h3>
+        <button type="button" onClick={() => setWorkoutDialog('help')}>راهنمای ثبت تمرین</button>
+        {workoutDialog && <WorkoutDialog mode={workoutDialog} onClose={() => setWorkoutDialog(null)}
+          onConfirm={() => {
+            if (workoutDialog === 'cancel') {
+              setWorkout(null);
+              setWorkoutError('');
+              try { sessionStorage.removeItem('workout:' + id); } catch { /* Draft is cleared in memory. */ }
+            } else {
+              setWorkoutReport(null);
+              setWorkout({ id: crypto.randomUUID(), programId: id, startedAt: Date.now(), sets: [] });
+            }
+            setWorkoutDialog(null);
+          }} />}
+        {workoutReport && <WorkoutReport report={workoutReport} />}
+        {workoutError && <p role="alert">{workoutError}</p>}
+        {workout ? <>
+          <p>ست‌های ثبت‌شده {workout.sets.length.toLocaleString('fa-IR')}</p>
+          <button type="button" disabled={workoutBusy || !workout.sets.length} onClick={finishWorkout}>
+            {workoutBusy ? 'در حال ذخیره…' : 'پایان جلسه و مشاهده گزارش'}
+          </button>
+          <button type="button" disabled={workoutBusy} onClick={() => setWorkoutDialog('cancel')}>لغو جلسه</button>
+        </> : <button type="button" onClick={() => setWorkoutDialog('start')}>شروع تمرین</button>}
+      </section>}
       {student && <div className="student-exercise-list">
         {visibleExercises.map((exercise, index) => {
           if (exercise.superset && visibleExercises.findIndex(item => item.superset === exercise.superset) !== index) return null;
           const members = exercise.superset ? visibleExercises.filter(item => item.superset === exercise.superset) : [exercise];
           const content = <>
             {members.map((member, memberIndex) => <article className="student-exercise" key={member.id}>
+              <span className="exercise-index-column" aria-label="شماره حرکت">{(exercise.superset ? memberIndex + 1 : index + 1).toLocaleString('fa-IR')}</span>
               <div className="student-exercise-info">
-              <h4>{exercise.superset && <span className="student-exercise-number">{(memberIndex + 1).toLocaleString('fa-IR')}</span>}{member.name}</h4>
+              <h4>{member.name}</h4>
               <p><bdi dir="ltr" aria-label={member.sets + ' ست، ' + member.repetitions + ' تکرار یا مدت'}>{Number(member.sets).toLocaleString('fa-IR')} × {String(member.repetitions).replace(/[0-9]/g, digit => '۰۱۲۳۴۵۶۷۸۹'[Number(digit)])}</bdi> · {member.restSeconds} ثانیه استراحت</p>
+              {member.setLoad && <p>وزنه این مرحله {member.setLoad}</p>}
               {hasWeeks && <p>{member.weeks?.length ? 'هفته ' + member.weeks.join('، ') : 'همه هفته‌ها'}</p>}
               </div>
+              {workout && <RecordWorkoutSet exercise={member}
+                sets={workout.sets.map((set, index) => ({ ...set, index })).filter(set => set.exerciseId === member.id)}
+                disabled={workoutBusy}
+                onAdd={set => {
+                  if (workout.sets.length >= 500) {
+                    setWorkoutError('حداکثر ۵۰۰ ست در هر جلسه قابل ثبت است.');
+                    return;
+                  }
+                  setWorkoutError('');
+                  setWorkout(current => ({ ...current, sets: [...current.sets, set] }));
+                }}
+                onRemove={index => setWorkout(current => ({ ...current, sets: current.sets.filter((_, position) => position !== index) }))}
+              />}
               {member.videoUrl && <ExercisePreview url={exerciseVideoUrl(member)} name={member.name} onPlay={() => showExerciseVideo(member)} />}
             </article>)}
           </>;
           return exercise.superset
             ? <details className="student-superset" key={'superset-' + exercise.superset}>
-                <summary>سوپرست {Number(exercise.superset).toLocaleString('fa-IR')} <span>{members.length.toLocaleString('fa-IR')} حرکت</span></summary>
-                <div className="student-superset-content">{content}</div>
+                <summary>{setTypeLabels[exercise.setType || 'super']} {Number(exercise.superset).toLocaleString('fa-IR')} <span>{members.length.toLocaleString('fa-IR')} {exercise.setType === 'drop' ? 'مرحله' : 'حرکت'}</span></summary>
+                <div className="student-superset-content">
+                  {exercise.setDescription && <p className="set-description" dir="auto">{exercise.setDescription}</p>}
+                  {content}
+                </div>
               </details>
             : <div className="student-single-exercise" key={exercise.id}>{content}</div>;
         })}
@@ -199,8 +284,11 @@ export default function ProgramView({ id, onClose, admin = false, student = fals
       {!student && program.exercises.length > 0 && <div className="coach-table"><table className="program-exercises-table">
         <thead><tr><th scope="col">حرکت</th>{hasWeeks && <th scope="col">هفته‌های تمرین</th>}<th scope="col">روزهای تمرین</th><th scope="col">ست</th>
           <th scope="col">تکرار / مدت</th><th scope="col">استراحت (ثانیه)</th><th scope="col">ویدئو</th></tr></thead>
-        <tbody>{visibleExercises.map(exercise => <tr key={exercise.id}>
-          <th scope="row">{exercise.name}{exercise.superset && <span> · سوپرست {Number(exercise.superset).toLocaleString('fa-IR')}</span>}</th>
+        <tbody>{visibleExercises.map((exercise, index) => <tr key={exercise.id}>
+          <th scope="row">{exercise.name}{exercise.superset && <span> · {setTypeLabels[exercise.setType || 'super']} {Number(exercise.superset).toLocaleString('fa-IR')}</span>}{exercise.setLoad && <div>{exercise.setLoad}</div>}
+            {exercise.superset && exercise.setDescription && visibleExercises.findIndex(item => item.superset === exercise.superset) === index &&
+              <p className="set-description" dir="auto">{exercise.setDescription}</p>}
+          </th>
           {hasWeeks && <td>{exercise.weeks?.length ? 'هفته ' + exercise.weeks.join('، ') : 'همه هفته‌ها'}</td>}
           <td>{exercise.days?.length ? weekdays.filter(([value]) => exercise.days.includes(value)).map(([, label]) => label).join('، ') : 'تعیین نشده'}</td>
           <td>{exercise.sets}</td><td>{exercise.repetitions}</td><td>{exercise.restSeconds}</td>

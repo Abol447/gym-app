@@ -10,6 +10,7 @@ import { measurementSchema, measurementColumns, insertMeasurements } from '../me
 import { getProgramDetails, deleteProgram } from '../repositories/programRepository.js';
 import { canUseExerciseVideo, canReadExerciseVideo } from '../exerciseVideo.js';
 import { programStatusExpression, todayInTehran } from '../programStatus.js';
+import { workoutReport } from '../workoutSessions.js';
 
 const videoDirectory = fileURLToPath(new URL('../../storage/videos/', import.meta.url));
 
@@ -189,6 +190,9 @@ const programSchema = z.object({
     repetitions: z.string().trim().min(1).max(100),
     restSeconds: z.coerce.number().int().min(0).max(3600),
     superset: z.number().int().min(1).max(100).nullable().default(null),
+    setType: z.enum(['super', 'triple', 'drop']).nullish(),
+    setLoad: z.string().trim().max(80).nullish(),
+    setDescription: z.string().trim().max(1000).nullish(),
     videoUrl: z.string().max(2000).default(''),
     weeks: z.array(z.number().int().min(1).max(52)).max(52).default([])
       .transform(weeks => [...new Set(weeks)].sort((a, b) => a - b)),
@@ -270,7 +274,7 @@ async function saveProgram(req, res) {
       );
       await connection.execute('DELETE FROM program_exercises WHERE program_id=?', [id]);
     } else {
-      await connection.execute('INSERT INTO programs (id,coach_id,student_id,valid_until,started_at) VALUES (?,?,?,?,CURRENT_TIMESTAMP)', [id, sub, studentId, validUntil]);
+      await connection.execute("INSERT INTO programs (id,coach_id,student_id,valid_until,status) VALUES (?,?,?,?,'pending')", [id, sub, studentId, validUntil]);
       await connection.execute('INSERT INTO program_details (program_id,title,notes,week_count) VALUES (?,?,?,?)', [id, title, notes, weekCount]);
     }
     if (!editing && latestMeasurement) {
@@ -283,9 +287,9 @@ async function saveProgram(req, res) {
     }
     for (const [position, exercise] of exercises.entries()) {
       await connection.execute(
-        `INSERT INTO program_exercises (id,program_id,position,session_name,name,sets,repetitions,rest_seconds,video_url,workout_days,workout_weeks,superset)
-         VALUES (?,?,?,?,?,?,?,?,?,?,?,?)`,
-        [randomUUID(), id, position, exercise.sessionName, exercise.name, exercise.sets, exercise.repetitions, exercise.restSeconds, exercise.videoUrl || null, JSON.stringify(exercise.days), JSON.stringify(exercise.weeks), exercise.superset],
+        `INSERT INTO program_exercises (id,program_id,position,session_name,name,sets,repetitions,rest_seconds,video_url,workout_days,workout_weeks,superset,set_type,set_load,set_description)
+         VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+        [randomUUID(), id, position, exercise.sessionName, exercise.name, exercise.sets, exercise.repetitions, exercise.restSeconds, exercise.videoUrl || null, JSON.stringify(exercise.days), JSON.stringify(exercise.weeks), exercise.superset, exercise.setType ?? null, exercise.setLoad || null, exercise.superset ? exercise.setDescription || null : null],
       );
     }
     await connection.commit();
@@ -324,21 +328,42 @@ router.get('/videos/:filename', async (req, res) => {
   res.sendFile(path.join(videoDirectory, filename));
 });
 
+router.get('/programs/:id/workout-sessions', async (req, res) => {
+  const page = z.coerce.number().int().min(1).max(100000).safeParse(req.query.page ?? 1);
+  if (!page.success) return res.status(400).json({ message: 'شماره صفحه معتبر نیست.' });
+  const [rows] = await pool.execute(
+    `SELECT w.id,w.finished_at AS finishedAt,w.duration_seconds AS durationSeconds,w.recorded_sets AS sets
+     FROM workout_sessions w JOIN programs p ON p.id=w.program_id JOIN users u ON u.id=p.student_id
+     WHERE p.id=? AND p.coach_id=? AND u.club_id=?
+     ORDER BY w.finished_at DESC,w.id DESC LIMIT 11 OFFSET ?`,
+    [req.params.id, req.auth.sub, req.auth.clubId, (page.data - 1) * 10],
+  );
+  res.json({ reports: rows.slice(0, 10).map(workoutReport), hasMore: rows.length > 10 });
+});
+
 router.patch('/programs/:id/status', async (req, res) => {
   const id = z.uuid().safeParse(req.params.id);
-  const status = z.literal('active').safeParse(req.body?.status);
+  const status = z.enum(['active', 'pending']).safeParse(req.body?.status);
   if (!id.success || !status.success) return res.status(400).json({ message: 'وضعیت برنامه معتبر نیست.' });
+  const locking = status.data === 'pending';
   const [result] = await pool.execute(
     `UPDATE programs p JOIN users u ON u.id = p.student_id
      JOIN roles r ON r.id = u.role_id
-     SET p.started_at=IF(p.status='active',COALESCE(p.started_at,p.created_at),CURRENT_TIMESTAMP),p.status='active'
+     SET p.started_at=CASE
+       WHEN p.status='active' THEN COALESCE(p.started_at,p.created_at)
+       WHEN p.status='pending' THEN COALESCE(p.started_at,IF(?,NULL,CURRENT_TIMESTAMP))
+       ELSE CURRENT_TIMESTAMP END,
+       p.status=?
      WHERE p.id = ? AND p.coach_id = ? AND u.club_id = ? AND r.name = 'student'
-     AND (p.valid_until IS NULL OR p.valid_until>=?)`,
-    [id.data, req.auth.sub, req.auth.clubId, todayInTehran()],
+     AND (p.valid_until IS NULL OR p.valid_until>=?)
+     AND (NOT ? OR p.status IN ('active','pending'))`,
+    [locking, status.data, id.data, req.auth.sub, req.auth.clubId, todayInTehran(), locking],
   );
   if (!result.affectedRows) {
     const program = await getProgramDetails({ id: id.data, coachId: req.auth.sub, clubId: req.auth.clubId });
-    if (program?.status === 'completed') return res.status(400).json({ message: 'ابتدا تاریخ اعتبار برنامه را از بخش ویرایش تمدید کنید.' });
+    if (program?.status === 'completed' || (program?.validUntil && program.validUntil < todayInTehran())) {
+      return res.status(400).json({ message: 'ابتدا تاریخ اعتبار برنامه را از بخش ویرایش تمدید کنید.' });
+    }
     return res.status(404).json({ message: 'برنامه پیدا نشد.' });
   }
   res.json({ id: id.data, status: status.data });
