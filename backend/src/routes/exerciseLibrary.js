@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import { pool } from '../database/pool.js';
 import { authenticate } from '../middleware/authenticate.js';
+import { normalizeExerciseName as normalizeName } from '../exerciseName.js';
 import { canReadExerciseVideo, canUseExerciseVideo, normalizeExerciseVideoUrl } from '../exerciseVideo.js';
 
 const directory = fileURLToPath(new URL('../../storage/videos/', import.meta.url));
@@ -17,8 +18,6 @@ const schema = z.object({
   videoUrl: z.string().trim().max(2000).default(''),
   revision: z.number().int().min(1).optional(),
 });
-const normalizeName = name => name.normalize('NFKC').replace(/ي/g, 'ی').replace(/ك/g, 'ک')
-  .replace(/[\s\u200c]+/g, ' ').trim().toLowerCase();
 
 export function createExerciseLibraryRouter(role) {
   const router = Router();

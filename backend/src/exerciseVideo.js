@@ -1,5 +1,6 @@
 import { pool } from './database/pool.js';
 import { config } from './config.js';
+import { normalizeExerciseName } from './exerciseName.js';
 
 const frontendOrigin = new URL(config.frontendUrl).origin;
 const internalVideoPath = /^\/api\/coach\/videos\/[a-f0-9-]+_[a-f0-9-]+\.(mp4|webm|mov)$/;
@@ -15,15 +16,24 @@ export function exerciseVideoReferences(filename) {
   return [path, frontendOrigin + path];
 }
 
-export function programExerciseVideoUrl() {
-  return `COALESCE(NULLIF(TRIM(e.video_url), ''), (
-    SELECT library.video_url FROM exercise_library library
-    WHERE library.name_key = LOWER(TRIM(REGEXP_REPLACE(
-      REPLACE(REPLACE(REPLACE(e.name, 'ي', 'ی'), 'ك', 'ک'), '‌', ' '), '[[:space:]]+', ' '
-    )))
-    AND NULLIF(TRIM(library.video_url), '') IS NOT NULL
-    ORDER BY library.id LIMIT 1
-  ))`;
+export async function resolveProgramExerciseVideos(exercises) {
+  const keys = [...new Set(exercises.filter(exercise => !exercise.videoUrl?.trim())
+    .map(exercise => normalizeExerciseName(exercise.name)))];
+  const libraryVideos = new Map();
+  if (keys.length) {
+    const [rows] = await pool.execute(
+      `SELECT name_key AS nameKey, video_url AS videoUrl FROM exercise_library
+       WHERE name_key IN (${keys.map(() => '?').join(',')})
+         AND NULLIF(TRIM(video_url), '') IS NOT NULL ORDER BY id`,
+      keys,
+    );
+    for (const row of rows) {
+      if (!libraryVideos.has(row.nameKey)) libraryVideos.set(row.nameKey, row.videoUrl.trim());
+    }
+  }
+  return exercises.map(exercise => normalizeExerciseVideoUrl(
+    exercise.videoUrl?.trim() || libraryVideos.get(normalizeExerciseName(exercise.name)) || null,
+  ));
 }
 
 export async function canUseExerciseVideo(videoUrl, auth) {

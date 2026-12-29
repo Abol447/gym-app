@@ -55,16 +55,17 @@ router.get('/:id/videos/:filename', async (req, res) => {
   if (!/^[a-f0-9-]+_[a-f0-9-]+\.(mp4|webm|mov)$/.test(filename)) {
     return res.status(404).json({ message: 'ویدئو پیدا نشد.' });
   }
-  const [[video]] = await pool.execute(
-    `SELECT e.id FROM program_exercises e JOIN programs p ON p.id=e.program_id
+  const [exercises] = await pool.execute(
+    `SELECT e.name,e.video_url AS videoUrl FROM program_exercises e JOIN programs p ON p.id=e.program_id
      JOIN users student ON student.id=p.student_id JOIN users coach ON coach.id=p.coach_id
-     WHERE p.id=? AND student.club_id=? AND coach.club_id=? AND ${programExerciseVideoUrl()} IN (?,?) LIMIT 1`,
-    [id, req.auth.clubId, req.auth.clubId, ...exerciseVideoReferences(filename)],
+     WHERE p.id=? AND student.club_id=? AND coach.club_id=?`,
+    [id, req.auth.clubId, req.auth.clubId],
   );
-  if (!video) return res.status(404).json({ message: 'ویدئو پیدا نشد.' });
+  const videoUrls = await resolveProgramExerciseVideos(exercises);
+  if (!videoUrls.includes('/api/coach/videos/' + filename)) return res.status(404).json({ message: 'ویدئو پیدا نشد.' });
   const directory = fileURLToPath(new URL('../../storage/videos/', import.meta.url));
   res.sendFile(path.join(directory, filename));
 });
 
 export default router;
-import { exerciseVideoReferences, programExerciseVideoUrl } from '../exerciseVideo.js';
+import { resolveProgramExerciseVideos } from '../exerciseVideo.js';
