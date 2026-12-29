@@ -7,8 +7,9 @@ import { getAdminProgram } from '../api/programs.js';
 import { getStudentProgram, saveWorkoutSession } from '../api/student.js';
 import { getProgramWeek } from '../utils/programWeek.js';
 import { RecordWorkoutSet, WorkoutReport, WorkoutDialog } from './WorkoutReport.jsx';
+import InterfaceIcon from './InterfaceIcon.jsx';
 
-function ExercisePreview({ url, name, onPlay }) {
+export function ExercisePreview({ url, name, onPlay, children }) {
   const button = useRef(null);
   const [source, setSource] = useState('');
   const [failed, setFailed] = useState(false);
@@ -36,6 +37,7 @@ function ExercisePreview({ url, name, onPlay }) {
       if (Number.isFinite(video.duration) && video.duration > 0) video.currentTime = Math.min(.1, video.duration / 2);
     }} onError={() => setFailed(true)} />}
     {failed && <span className="exercise-preview-caption">باز کردن ویدئو</span>}
+    {children}
   </button>;
 }
 
@@ -76,7 +78,7 @@ export function VideoModal({ video, onClose }) {
     }}
     onCancel={event => { event.preventDefault(); onClose(); }}>
     <div className="coach-title"><h3 id="program-video-title">ویدئوی {video.name}</h3>
-      <button type="button" onClick={onClose}>بستن ویدئو</button></div>
+      <button className="video-modal-close" type="button" aria-label="بستن ویدئو" onClick={onClose}><InterfaceIcon name="close" /></button></div>
     <ExerciseVideo url={video.url} />
   </dialog>;
 }

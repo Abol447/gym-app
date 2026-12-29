@@ -328,3 +328,15 @@
   color: var(--night-text);
 }
 :root[data-theme="dark"] .workout-report { border-color: var(--night-border); }
+
+:root[data-theme] .coach-panel .program-editor .exercise-set-actions > button[data-set-type] {
+  background: var(--set-bg);
+  color: var(--set-text);
+  border-color: var(--set-border);
+}
+:root[data-theme] .coach-panel .program-editor .exercise-set-actions > button[data-set-type]:hover:not(:disabled) {
+  background: var(--set-bg);
+  color: var(--set-text);
+  border-color: var(--set-text);
+  filter: brightness(1.12);
+}

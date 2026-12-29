@@ -33,7 +33,7 @@ export async function getProgramDetails({ id, clubId, coachId, studentId }) {
   if (!program) return null;
   const [exercises] = await pool.execute(
     `SELECT id,session_name AS sessionName,name,sets,repetitions,rest_seconds AS restSeconds,superset,set_type AS setType,set_load AS setLoad,set_description AS setDescription,
-     video_url AS videoUrl,workout_days AS days,workout_weeks AS weeks FROM program_exercises WHERE program_id=? ORDER BY position`, [id],
+     ${programExerciseVideoUrl()} AS videoUrl,workout_days AS days,workout_weeks AS weeks FROM program_exercises e WHERE program_id=? ORDER BY position`, [id],
   );
   const [[measurements]] = await pool.execute(
     `SELECT ${measurementSelect},b.measured_at AS measuredAt FROM program_measurements pm
@@ -59,4 +59,4 @@ export async function getProgramDetails({ id, clubId, coachId, studentId }) {
       weeks: typeof exercise.weeks === 'string' ? JSON.parse(exercise.weeks) : (exercise.weeks || []),
     })) };
 }
-import { normalizeExerciseVideoUrl } from '../exerciseVideo.js';
+import { normalizeExerciseVideoUrl, programExerciseVideoUrl } from '../exerciseVideo.js';

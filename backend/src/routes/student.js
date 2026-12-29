@@ -181,7 +181,7 @@ router.get('/programs/:id/videos/:filename', async (req, res) => {
   const [[video]] = await pool.execute(
     `SELECT e.id FROM program_exercises e JOIN programs p ON p.id=e.program_id
      JOIN users student ON student.id=p.student_id JOIN users coach ON coach.id=p.coach_id
-     WHERE p.id=? AND p.student_id=? AND student.club_id=? AND coach.club_id=? AND e.video_url IN (?,?)
+     WHERE p.id=? AND p.student_id=? AND student.club_id=? AND coach.club_id=? AND ${programExerciseVideoUrl()} IN (?,?)
      AND (${programStatusExpression()}) NOT IN ('completed','pending') LIMIT 1`,
     [id, req.auth.sub, req.auth.clubId, req.auth.clubId, ...exerciseVideoReferences(filename)],
   );
@@ -190,4 +190,4 @@ router.get('/programs/:id/videos/:filename', async (req, res) => {
 });
 
 export default router;
-import { exerciseVideoReferences } from '../exerciseVideo.js';
+import { exerciseVideoReferences, programExerciseVideoUrl } from '../exerciseVideo.js';

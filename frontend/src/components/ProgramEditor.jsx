@@ -1,4 +1,5 @@
 import React, { useEffect, useId, useRef, useState } from 'react';
+import { VideoModal } from './ProgramView.jsx';
 import { getExerciseLibrary, requestLibraryExercise, requestMeasurements } from '../api/coach.js';
 import { measurementFields, emptyMeasurements } from '../utils/measurementFields.js';
 import { weekdays } from '../utils/weekdays.js';
@@ -100,6 +101,7 @@ export default function ProgramEditor({ students, busy, onSubmit, initialProgram
   const [libraryAttempt, setLibraryAttempt] = useState(0);
   const [savingToBank, setSavingToBank] = useState(false);
   const [libraryNotice, setLibraryNotice] = useState('');
+  const [previewVideo, setPreviewVideo] = useState(null);
   useEffect(() => {
     const controller = new AbortController();
     setLibraryLoading(true);
@@ -271,6 +273,11 @@ export default function ProgramEditor({ students, busy, onSubmit, initialProgram
             selectedId={bankByName.get(normalizeExerciseName(exercise.name))?.videoUrl === exercise.videoUrl
               ? bankByName.get(normalizeExerciseName(exercise.name))?.id || '' : ''}
             onSelect={id => chooseLibraryExercise(exercise.key, id)} />
+          {exercise.videoUrl && <button type="button" className="editor-preview-button"
+            aria-label={'پیش‌نمایش ' + exercise.name}
+            onClick={() => setPreviewVideo({ name: exercise.name, url: exercise.videoUrl })}>
+            <span aria-hidden="true">▶</span> پیش‌نمایش حرکت
+          </button>}
           {bankByName.has(normalizeExerciseName(exercise.name)) ? <>
             <span>این حرکت در بانک موجود است.</span>
 
@@ -298,9 +305,9 @@ export default function ProgramEditor({ students, busy, onSubmit, initialProgram
           <label>استراحت (ثانیه)<input required type="number" min={0} max={3600} value={exercise.restSeconds} onChange={event => updateExercise(exercise.key, 'restSeconds', event.target.value)} /></label>
         </div>
       </details>})}
-      <div className="coach-actions">
+      <div className="coach-actions exercise-set-actions">
         {(exercise.superset ? [type] : Object.keys(setTypeLabels)).map(option => <button key={option}
-          type="button" disabled={form.exercises.length >= 100 || (option === 'triple' && members.length >= 3)}
+          type="button" data-set-type={option} disabled={form.exercises.length >= 100 || (option === 'triple' && members.length >= 3)}
           onClick={() => addGroupedExercise(exercise.key, option)}>
           {exercise.superset ? (option === 'drop' ? 'افزودن مرحله' : 'افزودن حرکت') : setTypeLabels[option]}
         </button>)}
@@ -308,7 +315,7 @@ export default function ProgramEditor({ students, busy, onSubmit, initialProgram
       </div>})}
       </div>
       {!dayExercises.length && <p>برای این روز حرکتی اضافه نشده است.</p>}
-      <button type="button" disabled={form.exercises.length >= 100} onClick={() => {
+      <button className="program-add-exercise" type="button" disabled={form.exercises.length >= 100} onClick={() => {
         for (const card of exerciseList.current.querySelectorAll('details.exercise-editor')) card.open = false;
         const previous = dayExercises.at(-1);
         change('exercises', [...form.exercises, {
@@ -318,6 +325,7 @@ export default function ProgramEditor({ students, busy, onSubmit, initialProgram
     </fieldset>
     {error && <p className="coach-feedback" role="alert">{error}</p>}
     <button className="coach-primary" type="submit" disabled={disabled}>{busy ? 'در حال ذخیره…' : editing ? 'ذخیره تغییرات برنامه' : 'ثبت برنامه'}</button>
+    {previewVideo && <VideoModal video={previewVideo} onClose={() => setPreviewVideo(null)} />}
   </form>;
 }
 

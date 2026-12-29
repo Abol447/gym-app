@@ -15,6 +15,17 @@ export function exerciseVideoReferences(filename) {
   return [path, frontendOrigin + path];
 }
 
+export function programExerciseVideoUrl() {
+  return `COALESCE(NULLIF(TRIM(e.video_url), ''), (
+    SELECT library.video_url FROM exercise_library library
+    WHERE library.name_key = LOWER(TRIM(REGEXP_REPLACE(
+      REPLACE(REPLACE(REPLACE(e.name, 'ي', 'ی'), 'ك', 'ک'), '‌', ' '), '[[:space:]]+', ' '
+    )))
+    AND NULLIF(TRIM(library.video_url), '') IS NOT NULL
+    ORDER BY library.id LIMIT 1
+  ))`;
+}
+
 export async function canUseExerciseVideo(videoUrl, auth) {
   if (!videoUrl) return true;
   videoUrl = normalizeExerciseVideoUrl(videoUrl);
