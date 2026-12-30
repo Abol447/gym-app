@@ -325,7 +325,9 @@ router.get('/videos/:filename', async (req, res) => {
   if (!await canReadExerciseVideo(filename, req.auth) || !/^[a-f0-9-]+_[a-f0-9-]+\.(mp4|webm|mov)$/.test(filename)) {
     return res.status(404).json({ message: 'ویدئو پیدا نشد.' });
   }
-  res.sendFile(path.join(videoDirectory, filename));
+  res.set('Cache-Control', 'private, no-cache');
+  res.vary('Authorization');
+  res.sendFile(path.join(videoDirectory, filename), { cacheControl: false });
 });
 
 router.get('/programs/:id/workout-sessions', async (req, res) => {

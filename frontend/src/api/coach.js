@@ -1,5 +1,7 @@
+import { videoStreamUrl } from '../utils/videoStream.js';
+import { readVideoCache, writeVideoCache } from '../utils/videoCache.js';
 import { authenticatedFetch } from '../utils/authStorage.js';
-import { getToken } from '../utils/authStorage.js';
+import { getToken, getUser } from '../utils/authStorage.js';
 import { readApiResponse } from './readApiResponse.js';
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:4000/api';
@@ -49,12 +51,61 @@ export async function uploadVideo(file) {
   return data.videoUrl;
 }
 
-export async function loadVideo(url, signal) {
+const videoCache = new Map();
+const videoCacheLimit = 32 * 1024 * 1024;
+let cachedVideoBytes = 0;
+let videoCacheToken;
+
+export async function loadVideo(url, signal, { stream = true } = {}) {
+  const token = getToken();
+  if (token !== videoCacheToken) {
+    videoCache.clear();
+    cachedVideoBytes = 0;
+    videoCacheToken = token;
+  }
+  const fullUrl = API_URL.replace(/\/api\/?$/, '') + url;
+  const key = JSON.stringify([getUser()?.id || 'session', fullUrl]);
+  const cached = videoCache.get(url) || await readVideoCache(key);
+  if (signal?.aborted) throw new DOMException('Aborted', 'AbortError');
+  if (!cached && stream) {
+    const streamUrl = await videoStreamUrl(fullUrl);
+    if (signal?.aborted) throw new DOMException('Aborted', 'AbortError');
+    if (token !== getToken()) throw new Error('نشست کاربری تغییر کرده است.');
+    if (streamUrl) return streamUrl;
+  }
   const response = await authenticatedFetch(API_URL.replace(/\/api\/?$/, '') + url, {
-    headers: { Authorization: 'Bearer ' + getToken() }, signal,
+    headers: {
+      Authorization: 'Bearer ' + token,
+      ...(cached && { 'If-None-Match': cached.etag, 'Cache-Control': 'max-age=0' }),
+    },
+    cache: 'no-store',
+    signal,
   });
+  if (token !== getToken()) throw new Error('نشست کاربری تغییر کرده است.');
+  if (response.status === 304 && cached) {
+    void writeVideoCache({ key, etag: cached.etag, blob: cached.blob });
+    return URL.createObjectURL(cached.blob);
+  }
   if (!response.ok) throw new Error('دریافت ویدئو ناموفق بود.');
-  return URL.createObjectURL(await response.blob());
+  const blob = await response.blob();
+  if (token !== getToken()) throw new Error('نشست کاربری تغییر کرده است.');
+  const etag = response.headers.get('ETag');
+  await writeVideoCache({ key, etag, blob });
+  if (token !== getToken()) throw new Error('نشست کاربری تغییر کرده است.');
+  if (videoCache.has(url)) {
+    cachedVideoBytes -= videoCache.get(url).blob.size;
+    videoCache.delete(url);
+  }
+  if (etag && blob.size <= videoCacheLimit) {
+    while (cachedVideoBytes + blob.size > videoCacheLimit) {
+      const oldest = videoCache.keys().next().value;
+      cachedVideoBytes -= videoCache.get(oldest).blob.size;
+      videoCache.delete(oldest);
+    }
+    videoCache.set(url, { etag, blob });
+    cachedVideoBytes += blob.size;
+  }
+  return URL.createObjectURL(blob);
 }
 export const setProgramStatus = (id, status) => request(`/programs/${id}/status`, {
   method: 'PATCH',

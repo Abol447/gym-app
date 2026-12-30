@@ -5,6 +5,7 @@ const paths = {
   moon: 'M20.9 13.3A9 9 0 1 1 10.7 3.1a7 7 0 0 0 10.2 10.2Z',
   feedback: 'M4 4h16v12H9l-5 4V4 M8 8h8 M8 12h5',
   nutrition: 'M4 3v5a3 3 0 0 0 6 0V3 M7 3v18 M19 21V3c-3 2-5 5-5 9h5',
+  capsule: 'M8 5a5 5 0 0 1 7 0l4 4a5 5 0 0 1 0 7l-3 3a5 5 0 0 1-7 0l-4-4a5 5 0 0 1 0-7z M7 17L17 7',
   menu: 'M4 6h16 M4 12h16 M4 18h16',
   dashboard: 'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z',
   program: 'M6 3h9l4 4v14H5V3h1 M14 3v5h5 M12 11v6 M9 14h6',
@@ -20,6 +21,9 @@ const paths = {
   chevronRight: 'M9 6l6 6-6 6',
   chevronLeft: 'M15 6l-6 6 6 6',
   calendar: 'M4 5h16v16H4z M8 3v4 M16 3v4 M4 10h16 M8 14h2 M14 14h2 M8 17h2',
+  person: 'M16 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0Z M4 21v-2a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v2',
+  clock: 'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z M12 7v5l3 2',
+  check: 'M5 12l4 4L19 6',
   close: 'M6 6l12 12 M18 6L6 18',
 };
 

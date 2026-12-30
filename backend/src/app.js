@@ -22,7 +22,7 @@ export function createApp({ userRepository } = {}) {
   const app = express();
 
   app.use(helmet());
-  app.use(cors({ origin: config.frontendUrl }));
+  app.use(cors({ origin: config.frontendUrl, exposedHeaders: ['ETag', 'Content-Range', 'Accept-Ranges'] }));
   app.use(express.json({ limit: '1mb' }));
 
   app.get('/api/health', (req, res) => {

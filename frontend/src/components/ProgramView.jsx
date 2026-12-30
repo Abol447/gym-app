@@ -13,6 +13,7 @@ export function ExercisePreview({ url, name, onPlay, children }) {
   const button = useRef(null);
   const [source, setSource] = useState('');
   const [failed, setFailed] = useState(false);
+  const [useFile, setUseFile] = useState(false);
   useEffect(() => {
     const controller = new AbortController();
     let objectUrl;
@@ -22,7 +23,7 @@ export function ExercisePreview({ url, name, onPlay, children }) {
       if (!entries.some(entry => entry.isIntersecting)) return;
       observer.disconnect();
       if (!url.startsWith('/api/')) { setSource(url); return; }
-      loadVideo(url, controller.signal).then(result => {
+      loadVideo(url, controller.signal, { stream: !useFile }).then(result => {
         if (controller.signal.aborted) { URL.revokeObjectURL(result); return; }
         objectUrl = result;
         setSource(result);
@@ -30,13 +31,13 @@ export function ExercisePreview({ url, name, onPlay, children }) {
     });
     observer.observe(button.current);
     return () => { observer.disconnect(); controller.abort(); if (objectUrl) URL.revokeObjectURL(objectUrl); };
-  }, [url]);
+  }, [url, useFile]);
   return <button ref={button} type="button" className="exercise-video-preview" aria-label={'پخش ویدئوی ' + name} onClick={onPlay}>
-    {source && !failed && <video src={source} muted playsInline preload="auto" onLoadedMetadata={event => {
-      const video = event.currentTarget;
-      if (Number.isFinite(video.duration) && video.duration > 0) video.currentTime = Math.min(.1, video.duration / 2);
-    }} onError={() => setFailed(true)} />}
-    {failed && <span className="exercise-preview-caption">باز کردن ویدئو</span>}
+    {source && !failed && <video src={source + '#t=0.1'} muted playsInline preload="auto" onError={() => {
+      if (source.startsWith('/__video_stream') && !useFile) setUseFile(true);
+      else setFailed(true);
+    }} />}
+    <span className="exercise-preview-play" aria-hidden="true" />
     {children}
   </button>;
 }
@@ -44,21 +45,40 @@ export function ExercisePreview({ url, name, onPlay, children }) {
 function ExerciseVideo({ url }) {
   const [source, setSource] = useState('');
   const [error, setError] = useState('');
+  const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     const controller = new AbortController();
     let objectUrl;
     setSource('');
     setError('');
+    const showOffline = () => {
+      controller.abort();
+      setError('اتصال اینترنت قطع است. بعد از وصل شدن دوباره تلاش کنید.');
+    };
+    if (!navigator.onLine) {
+      showOffline();
+      return;
+    }
+    window.addEventListener('offline', showOffline);
     if (url.startsWith('/api/')) {
       loadVideo(url, controller.signal).then(result => {
         objectUrl = result;
         if (controller.signal.aborted) URL.revokeObjectURL(result);
         else setSource(result);
-      }).catch(error => { if (!controller.signal.aborted) setError(error.message); });
+      }).catch(error => {
+        if (!controller.signal.aborted) setError(error instanceof TypeError ? 'ارتباط با سرور برقرار نشد.' : error.message);
+      });
     } else { setSource(url); }
-    return () => { controller.abort(); if (objectUrl) URL.revokeObjectURL(objectUrl); };
-  }, [url]);
-  return <div>{error && <p role="alert">{error}</p>}
+    return () => {
+      window.removeEventListener('offline', showOffline);
+      controller.abort();
+      if (objectUrl) URL.revokeObjectURL(objectUrl);
+    };
+  }, [url, attempt]);
+  return <div>{error && <>
+    <p role="alert">{error}</p>
+    <button type="button" onClick={() => setAttempt(value => value + 1)}>تلاش دوباره</button>
+  </>}
     {!source && !error && <p role="status">در حال دریافت ویدئو…</p>}
     {source && <video controls autoPlay loop playsInline preload="metadata" src={source} onError={() => setError('ویدئو در مرورگر قابل پخش نیست.')} style={{ maxWidth: '100%', width: 640 }} />}
     {!url.startsWith('/api/') && <a href={url} target="_blank" rel="noreferrer">باز کردن لینک ویدئو</a>}
@@ -218,9 +238,15 @@ export default function ProgramView({ id, onClose, admin = false, student = fals
         </span>
       </label></div>}
       {(day || selectedWeek) && !visibleExercises.length && <p>برای هفته و روز انتخاب‌شده حرکتی ثبت نشده است.</p>}
-      {student && program.status === 'active' && <section className="workout-report">
-        <h3>ثبت جلسهٔ تمرین</h3>
-        <button type="button" onClick={() => setWorkoutDialog('help')}>راهنمای ثبت تمرین</button>
+      {student && program.status === 'active' && <section className="workout-report workout-session-card">
+        <div className="workout-session-heading">
+          <span className="workout-session-icon"><InterfaceIcon name="library" /></span>
+          <div><h3>ثبت جلسهٔ تمرین</h3><p>ست‌ها رو ثبت کن و در پایان گزارش جلسه‌ات رو ببین.</p></div>
+        </div>
+        <div className="workout-session-actions">
+          {!workout && <button type="button" className="workout-start" onClick={() => setWorkoutDialog('start')}>شروع تمرین <InterfaceIcon name="arrow" /></button>}
+          <button type="button" className="workout-help" onClick={() => setWorkoutDialog('help')}><InterfaceIcon name="feedback" />راهنمای ثبت تمرین</button>
+        </div>
         {workoutDialog && <WorkoutDialog mode={workoutDialog} onClose={() => setWorkoutDialog(null)}
           onConfirm={() => {
             if (workoutDialog === 'cancel') {
@@ -241,7 +267,7 @@ export default function ProgramView({ id, onClose, admin = false, student = fals
             {workoutBusy ? 'در حال ذخیره…' : 'پایان جلسه و مشاهده گزارش'}
           </button>
           <button type="button" disabled={workoutBusy} onClick={() => setWorkoutDialog('cancel')}>لغو جلسه</button>
-        </> : <button type="button" onClick={() => setWorkoutDialog('start')}>شروع تمرین</button>}
+        </> : null}
       </section>}
       {student && <div className="student-exercise-list">
         {visibleExercises.map((exercise, index) => {

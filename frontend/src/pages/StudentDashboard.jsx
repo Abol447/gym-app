@@ -97,9 +97,15 @@ export default function StudentDashboard({ user }) {
     ['dashboard', 'مربی‌ها', '#student-coaches'],
   ];
 
+  const trainingAction = program => (program.status === 'pending' ? <span>در انتظار فعال‌سازی مربی</span> : program.status === 'completed' ? <div>
+                  {program.extensionStatus === 'pending' ? <span>در انتظار پاسخ مربی</span> : <>
+                    {program.extensionStatus === 'rejected' && <p>درخواست قبلی رد شد.</p>}
+                    <button type="button" disabled={Boolean(requesting)} onClick={() => sendExtension(program.id)}>درخواست تمدید</button>
+                  </>}
+                </div> : <button className="coach-primary" type="button" onClick={() => setSelected(program.id)}><InterfaceIcon name="eye" /> مشاهده برنامه</button>);
   return <main className="coach-panel student-panel" dir="rtl">
     <header className="coach-header">
-      <a href="/student">مربی من · پنل شاگرد</a>
+      <a className="panel-header-brand" href="/student"><img src="/training-brand.jpeg" alt="" /><span>مربی من · پنل شاگرد</span></a>
       <button className="student-menu-trigger" type="button" aria-label="باز کردن منوی شاگرد"
         aria-controls="student-menu" aria-expanded={menuOpen} onClick={() => {
           menu.current.showModal();
@@ -117,6 +123,7 @@ export default function StudentDashboard({ user }) {
       <button className="coach-drawer-close" type="button" aria-label="بستن منو" onClick={() => menu.current.close()}>
         <InterfaceIcon name="close" />
       </button>
+      <a className="coach-sidebar-brand" href="/student"><img src="/training-brand.jpeg" alt="" /><span>مربی من<small>پنل شاگرد</small></span></a>
       {data && !error && <nav aria-label="دسترسی سریع">
         {shortcuts.map(([icon, label, href, action]) => <a key={label} href={href} onClick={() => {
           menu.current.close();
@@ -124,6 +131,7 @@ export default function StudentDashboard({ user }) {
         }}><InterfaceIcon name={icon} />{label}</a>)}
       </nav>}
       <div className="coach-sidebar-bottom">
+        <div className="coach-sidebar-user"><span aria-hidden="true">{user.name?.trim().charAt(0)}</span><div><strong>{user.name}</strong><small>حساب شاگرد</small></div></div>
         <button type="button" onClick={() => { menu.current.close(); setPasswordOpen(true); }}><InterfaceIcon name="lock" />تغییر رمز عبور</button>
         <button type="button" onClick={logout}><InterfaceIcon name="logout" />خروج از حساب</button>
       </div>
@@ -177,9 +185,9 @@ export default function StudentDashboard({ user }) {
         </section>
         <div id="student-programs" className="student-section">
           <div className="student-program-switch" role="group" aria-label="نوع برنامه">
-            <button type="button" aria-pressed={programTab === 'training'} onClick={() => setProgramTab('training')}>برنامه تمرینی</button>
-            <button type="button" aria-pressed={programTab === 'nutrition'} onClick={() => setProgramTab('nutrition')}>برنامه غذایی</button>
-            <button type="button" aria-pressed={programTab === 'supplements'} onClick={() => setProgramTab('supplements')}>مکمل و ویتامین</button>
+            <button type="button" aria-pressed={programTab === 'training'} onClick={() => setProgramTab('training')}><InterfaceIcon name="library" />برنامه تمرینی</button>
+            <button type="button" aria-pressed={programTab === 'nutrition'} onClick={() => setProgramTab('nutrition')}><InterfaceIcon name="nutrition" />برنامه غذایی</button>
+            <button type="button" aria-pressed={programTab === 'supplements'} onClick={() => setProgramTab('supplements')}><InterfaceIcon name="capsule" />مکمل و ویتامین</button>
           </div>
         {programTab === 'supplements' && <section className="coach-card student-supplement-plan"><h2>مکمل و ویتامین</h2>
           {!data.supplementPlans?.length ? <p>هنوز برنامه مکملی برای شما ثبت نشده است.</p> : <div className="coach-table student-supplement-table"><table>
@@ -214,7 +222,7 @@ export default function StudentDashboard({ user }) {
         <section className="coach-card">
           <h2>برنامه‌های من</h2>
           {!data.programs.length ? <p>هنوز برنامه‌ای برای شما ثبت نشده است.</p> :
-            <div className="coach-table"><table>
+            <div className="coach-table student-training-table"><table>
               <thead><tr><th scope="col">برنامه</th><th scope="col">مربی</th><th scope="col">تاریخ شروع</th>
                 <th scope="col">اعتبار تا</th><th scope="col">وضعیت</th><th scope="col">جزئیات</th></tr></thead>
               <tbody>{data.programs.map(program => <tr key={program.id}>
@@ -222,14 +230,24 @@ export default function StudentDashboard({ user }) {
                 <td>{program.status === 'pending' ? '—' : date.format(new Date(program.startedAt || program.createdAt))}</td>
                 <td>{program.validUntil ? date.format(new Date(program.validUntil)) : '—'}</td>
                 <td><span className="coach-status" data-status={program.status}>{statusLabels[program.status]}</span></td>
-                <td>{program.status === 'pending' ? <span>در انتظار فعال‌سازی مربی</span> : program.status === 'completed' ? <div>
-                  {program.extensionStatus === 'pending' ? <span>در انتظار پاسخ مربی</span> : <>
-                    {program.extensionStatus === 'rejected' && <p>درخواست قبلی رد شد.</p>}
-                    <button type="button" disabled={Boolean(requesting)} onClick={() => sendExtension(program.id)}>درخواست تمدید</button>
-                  </>}
-                </div> : <button className="coach-primary" type="button" onClick={() => setSelected(program.id)}>مشاهده برنامه</button>}</td>
+                <td>{trainingAction(program)}</td>
               </tr>)}</tbody>
             </table></div>}
+          {data.programs.length > 0 && <div className="student-training-cards">
+            {data.programs.map(program => <article className="student-training-card" key={program.id}>
+              <div className="student-training-heading">
+                <span className="student-training-icon"><InterfaceIcon name="library" /></span>
+                <h3>{program.title || 'بدون عنوان'}</h3>
+                <span className="coach-status" data-status={program.status}><InterfaceIcon name={program.status === "pending" ? "lock" : program.status === "cancelled" ? "close" : "check"} />{statusLabels[program.status]}</span>
+              </div>
+              <dl>
+                <div><dt><InterfaceIcon name="person" /> مربی</dt><dd>{program.coachName || '—'}</dd></div>
+                <div><dt><InterfaceIcon name="calendar" /> تاریخ شروع</dt><dd>{program.status === 'pending' ? '—' : date.format(new Date(program.startedAt || program.createdAt))}</dd></div>
+                <div><dt><InterfaceIcon name="clock" /> اعتبار تا</dt><dd>{program.validUntil ? date.format(new Date(program.validUntil)) : '—'}</dd></div>
+              </dl>
+              <div className="student-training-action">{trainingAction(program)}</div>
+            </article>)}
+          </div>}
           {data.pagination.pages > 1 && <div className="student-pagination">
             <button type="button" disabled={loading || page === 1} onClick={() => setPage(value => value - 1)}>صفحه قبل</button>
             <span>صفحه {number.format(page)} از {number.format(data.pagination.pages)}</span>

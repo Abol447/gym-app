@@ -1,5 +1,5 @@
 import SuccessToast from '../components/SuccessToast.jsx';
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { addProgram, getProgram, updateCoachProgram, getCoachDashboard, setProgramStatus, deleteCoachProgram, deleteNutritionPlan, deleteSupplementPlan, respondToExtension } from '../api/coach.js';
 import { clearSession } from '../utils/authStorage.js';
 import './CoachDashboard.css';
@@ -33,6 +33,8 @@ export default function CoachDashboard({ user, creating, editingId, copyId }) {
   const [editingProgram, setEditingProgram] = useState(null);
   const [studentEditor, setStudentEditor] = useState(null);
   const [programFilter, setProgramFilter] = useState('all');
+  const [programStudent, setProgramStudent] = useState(null);
+  const studentProgramsDialog = useRef(null);
   const [nutritionPreview, setNutritionPreview] = useState(null);
   const [studentSearch, setStudentSearch] = useState('');
   const [studentStatus, setStudentStatus] = useState('');
@@ -138,9 +140,13 @@ export default function CoachDashboard({ user, creating, editingId, copyId }) {
   const programs = data?.programs ?? [];
   const students = data?.eligibleStudents ?? [];
   const [supplementPreview, setSupplementPreview] = useState(null);
+  const matchesStudent = plan => !programStudent || plan.studentId === programStudent.id;
+  const trainingPlans = programs.filter(matchesStudent);
+  const nutritionPlans = (data?.nutritionPlans ?? []).filter(matchesStudent);
+  const supplementPlans = (data?.supplementPlans ?? []).filter(matchesStudent);
   const visibleCount = (programFilter === 'all' || programFilter === 'training' ? programs.length : 0)
-    + (programFilter === 'all' || programFilter === 'nutrition' ? data?.nutritionPlans?.length || 0 : 0)
-    + (programFilter === 'all' || programFilter === 'supplements' ? data?.supplementPlans?.length || 0 : 0);
+    + (programFilter === 'all' || programFilter === 'nutrition' ? (data?.nutritionPlans?.length ?? 0) : 0)
+    + (programFilter === 'all' || programFilter === 'supplements' ? (data?.supplementPlans?.length ?? 0) : 0);
   const search = normalizeSearch(studentSearch);
   const filteredStudents = students.filter(student =>
     (!studentStatus || student.status === studentStatus) &&
@@ -195,7 +201,7 @@ export default function CoachDashboard({ user, creating, editingId, copyId }) {
           {students.length > 0 && !filteredStudents.length && <p role="status">شاگردی با این مشخصات پیدا نشد.</p>}
           <div className="coach-student-list">{filteredStudents.map(student => <article key={student.id}>
             <div><strong>{student.name}</strong><p><bdi>{student.mobile}</bdi></p></div>
-            <div className="coach-actions"><button type="button" onClick={() => setStudentEditor({ student })}>ویرایش شاگرد</button>{student.status === 'active'
+            <div className="coach-actions"><button type="button" className="coach-program-view" aria-haspopup="dialog" onClick={() => { setProgramStudent(student); studentProgramsDialog.current.showModal(); }}>مشاهده برنامه‌ها</button><button type="button" onClick={() => setStudentEditor({ student })}>ویرایش شاگرد</button>{student.status === 'active'
               ? <><a className="coach-primary" href={'/coach/programs/new?studentId=' + student.id}>افزودن برنامه</a>
                 <a className="coach-program-edit" href={'/coach/nutrition?studentId=' + student.id}>برنامه غذایی</a>
                 </>
@@ -311,6 +317,28 @@ export default function CoachDashboard({ user, creating, editingId, copyId }) {
         </section>}
       </>}
     </div>
+    <dialog ref={studentProgramsDialog} className="coach-card student-programs-dialog" aria-labelledby="student-programs-title" onClose={() => setProgramStudent(null)}>
+      {programStudent && <>
+        <div className="coach-title">
+          <h2 id="student-programs-title">برنامه‌های {programStudent.name}</h2>
+          <button type="button" onClick={() => studentProgramsDialog.current.close()}>بستن</button>
+        </div>
+        {!trainingPlans.length && !nutritionPlans.length && !supplementPlans.length && <p>برای این شاگرد هنوز برنامه‌ای ثبت نشده است.</p>}
+        {trainingPlans.map(program => <article className="student-program-training" key={program.id}>
+          <h3>{program.title || 'برنامه تمرینی'}</h3>
+          <p>تمرینی · {labels[program.status] || program.status}{program.validUntil && ' · اعتبار تا ' + date.format(new Date(program.validUntil))}</p>
+          <button type="button" onClick={() => { studentProgramsDialog.current.close(); setSelectedProgram(program.id); }}>جزئیات تمرین</button>
+        </article>)}
+        {nutritionPlans.map(plan => <details className="student-program-nutrition" key={plan.studentId}>
+          <summary>{plan.title || 'برنامه غذایی'} · غذایی</summary>
+          <NutritionMeals meals={plan.meals} />
+        </details>)}
+        {supplementPlans.map(plan => <details className="student-program-supplements" key={plan.studentId}>
+          <summary>{plan.title || 'برنامه مکمل'} · مکمل</summary>
+          <ul>{plan.items.map((item, index) => <li key={index}><strong>{item.name}</strong> · {item.amount}<p>{item.instructions}</p></li>)}</ul>
+        </details>)}
+      </>}
+    </dialog>
     {deleteTarget && <DeleteProgramModal program={deleteTarget} busy={busy} error={deleteError}
       onCancel={() => setDeleteTarget(null)} onConfirm={() => removeProgram(deleteTarget)} />}
     {studentEditor && <CoachStudentModal student={studentEditor.student} onClose={() => setStudentEditor(null)} onSaved={() => { setStudentEditor(null); setAttempt(value => value + 1); }} />}

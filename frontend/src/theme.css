@@ -340,3 +340,691 @@
   border-color: var(--set-text);
   filter: brightness(1.12);
 }
+
+:root {
+  --brand-action: linear-gradient(115deg, #0755b5, #4330ae 65%, #7824a3);
+  --brand-glow: #48d8f6;
+}
+:root :is(.public-home .public-button, .coach-panel .coach-primary) {
+  background: var(--brand-action);
+  color: #fff;
+  border-color: #6754bd;
+}
+:root :is(.public-home .public-button, .coach-panel .coach-primary):hover:not(:disabled) {
+  filter: brightness(1.13);
+}
+:root :is(.public-home .public-button, .coach-panel .coach-primary):focus-visible {
+  outline: 2px solid #08788d;
+  outline-offset: 3px;
+}
+:root[data-theme="dark"] :is(.public-home .public-button, .coach-panel .coach-primary):focus-visible {
+  outline-color: var(--brand-glow);
+}
+:root[data-theme="dark"] .brand-panel {
+  background: radial-gradient(ellipse at 86% 16%, #073351, transparent 53%),
+    radial-gradient(ellipse at 16% 90%, #301750, transparent 54%), #101321;
+}
+:root[data-theme="dark"] .coach-panel .student-superset > summary {
+  background: linear-gradient(115deg, #173b80, #612981);
+}
+
+/* Athletic palette shared by the landing page and dashboards. */
+:root[data-theme="light"] {
+  --brand-action: linear-gradient(115deg, #0059cb, #174cc1);
+  --sport-page: #f7f8fb;
+  --sport-halo: #edf0f7;
+  --sport-hero: linear-gradient(125deg, #0073d9, #0648ac 46%, #10286d);
+  --sport-shadow: #165bc32e;
+}
+:root[data-theme="dark"] {
+  --night-bg: #181823;
+  --night-card: #19264b;
+  --night-raised: #22345d;
+  --night-border: #415688;
+  --night-text: #f1f5ff;
+  --night-muted: #c3d3f4;
+  --brand-action: linear-gradient(115deg, #145ccc, #7133bf);
+  --sport-page: var(--night-bg);
+  --sport-halo: #222137;
+  --sport-hero: linear-gradient(125deg, #1252b6, #263286 48%, #542780);
+  --sport-shadow: #647dff50;
+}
+:root[data-theme] :is(body, .public-home, .coach-panel) {
+  background: radial-gradient(ellipse at 10% 0%, var(--sport-halo), transparent 42rem), var(--sport-page);
+}
+:root[data-theme] :is(.student-welcome, .public-home .public-start) {
+  background: radial-gradient(ellipse at -8% 115%, #31c6ff70 0 23%, transparent 24%),
+    radial-gradient(ellipse at 103% -22%, #a67aff55 0 26%, transparent 27%), var(--sport-hero);
+  color: #fff;
+  border: 1px solid #5997eb;
+  box-shadow: 0 12px 30px var(--sport-shadow);
+}
+:root[data-theme] .public-home .public-start :is(h2, p) { color: #fff; }
+:root[data-theme] .theme-toggle {
+  background: var(--brand-action);
+  border-color: #749aff;
+  box-shadow: 0 5px 18px var(--sport-shadow);
+}
+:root[data-theme] .student-welcome-side a {
+  border-radius: 999px;
+  background: #f3f8ff;
+  color: #123779;
+}
+:root[data-theme] :is(.student-panel .coach-stats, .coach-dashboard-stats) > div {
+  --stat-tone: #1268d9;
+  --stat-base: #edf5ff;
+  --stat-wave: #cadfff;
+  background: radial-gradient(ellipse at 103% 116%, var(--stat-wave) 0 41%, transparent 42%), var(--stat-base);
+  border-color: var(--stat-wave);
+  border-inline-end: 4px solid var(--stat-tone);
+  box-shadow: 0 8px 20px var(--sport-shadow);
+}
+:root[data-theme] :is(.student-panel .coach-stats, .coach-dashboard-stats) > div:nth-child(2) {
+  --stat-tone: #08765e;
+  --stat-base: #e7fbf5;
+  --stat-wave: #b6efdf;
+}
+:root[data-theme] :is(.student-panel .coach-stats, .coach-dashboard-stats) > div:nth-child(3) {
+  --stat-tone: #6734c0;
+  --stat-base: #f3ecff;
+  --stat-wave: #e1ccff;
+}
+:root[data-theme="dark"] :is(.student-panel .coach-stats, .coach-dashboard-stats) > div {
+  --stat-tone: #80c4ff;
+  --stat-base: #1b2e59;
+  --stat-wave: #253f77;
+}
+:root[data-theme="dark"] :is(.student-panel .coach-stats, .coach-dashboard-stats) > div:nth-child(2) {
+  --stat-tone: #77f2dd;
+  --stat-base: #172f49;
+  --stat-wave: #215064;
+}
+:root[data-theme="dark"] :is(.student-panel .coach-stats, .coach-dashboard-stats) > div:nth-child(3) {
+  --stat-tone: #d5a5ff;
+  --stat-base: #2b2350;
+  --stat-wave: #452c73;
+}
+:root[data-theme] :is(.student-panel .coach-stats, .coach-dashboard-stats) > div :is(dd, .student-stat-icon) { color: var(--stat-tone); }
+:root[data-theme] :is(.student-panel .coach-stats, .coach-dashboard-stats) > div .student-stat-icon { background: var(--stat-wave); }
+@media (max-width: 600px) {
+  :root[data-theme] :is(.student-panel .coach-stats, .coach-dashboard-stats) { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  :is(.student-panel .coach-stats, .coach-dashboard-stats) > div { min-width: 0; padding: 14px; }
+  :is(.student-panel .coach-stats, .coach-dashboard-stats) dt { flex-wrap: wrap; }
+  .student-welcome-side { width: 100%; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .student-welcome, :is(.student-panel .coach-stats, .coach-dashboard-stats) {
+    animation: sport-enter .4s ease-out both;
+  }
+  :is(.student-panel .coach-stats, .coach-dashboard-stats) { animation-delay: .08s; }
+  .student-welcome-side a, .theme-toggle .interface-icon { transition: transform .24s ease; }
+  .student-welcome-side a:is(:hover, :focus-visible) { transform: translateY(-2px); }
+  [data-theme="dark"] .theme-toggle .interface-icon { transform: rotate(25deg); }
+  @keyframes sport-enter {
+    from { opacity: .35; transform: translateY(9px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+}
+
+/* Quiet navigation surfaces with room for the primary actions to stand out. */
+:root[data-theme="light"] {
+  --sport-nav: linear-gradient(115deg, #fff, #edf0f7);
+  --sport-nav-text: #23355a;
+  --sport-nav-edge: #d7dfed;
+}
+:root[data-theme="dark"] {
+  --sport-nav: linear-gradient(115deg, #201e2e, #28243c);
+  --sport-nav-text: #eff0ff;
+  --sport-nav-edge: #45405c;
+}
+:root[data-theme] :is(.coach-header, .admin-header, .public-nav) {
+  background: var(--sport-nav);
+  color: var(--sport-nav-text);
+  border-block-end: 1px solid var(--sport-nav-edge);
+}
+:root[data-theme] :is(.coach-header, .admin-header, .public-nav) a:not(.public-button) {
+  color: var(--sport-nav-text);
+}
+
+:root[data-theme="light"] {
+  --drawer-wave: #dceaff;
+  --drawer-icon: #dbeaff;
+  --drawer-ink: #0756b5;
+  --drawer-violet: #6441bf;
+  --drawer-violet-bg: #eee7ff;
+}
+:root[data-theme="dark"] {
+  --drawer-wave: #302952;
+  --drawer-icon: #283e68;
+  --drawer-ink: #9bd0ff;
+  --drawer-violet: #d1adff;
+  --drawer-violet-bg: #423062;
+}
+:root[data-theme] :is(.coach-drawer-header, .coach-drawer-header .coach-quick-links a) {
+  background: var(--sport-nav);
+  color: var(--sport-nav-text);
+}
+:root[data-theme] .coach-sidebar.coach-drawer {
+  width: min(360px, 88vw);
+  color: var(--sport-nav-text);
+  background: radial-gradient(ellipse at 12% -20%, var(--drawer-wave) 0 27%, transparent 28%),
+    radial-gradient(ellipse at -25% 120%, var(--drawer-wave) 0 28%, transparent 29%), var(--sport-nav);
+  padding: 18px 16px max(20px, env(safe-area-inset-bottom));
+}
+:root[data-theme] .coach-drawer :is(.coach-sidebar-brand, nav a, small, .coach-sidebar-bottom button, .coach-drawer-close) { color: inherit; }
+:root[data-theme] .coach-drawer nav a { min-height: 48px; padding: 7px 10px; white-space: normal; }
+:root[data-theme] .coach-drawer nav a .interface-icon {
+  box-sizing: border-box;
+  width: 36px;
+  height: 36px;
+  flex: 0 0 36px;
+  padding: 8px;
+  border-radius: 12px;
+  background: var(--drawer-icon);
+  color: var(--drawer-ink);
+}
+:root[data-theme] .coach-drawer nav a:nth-child(odd):not(.active) .interface-icon {
+  background: var(--drawer-violet-bg);
+  color: var(--drawer-violet);
+}
+:root[data-theme] .coach-drawer :is(nav a.active, nav a:hover, .coach-sidebar-bottom button:hover, .coach-drawer-close) {
+  background: var(--drawer-icon);
+  border-color: var(--sport-nav-edge);
+}
+.coach-drawer .coach-sidebar-bottom { border-color: var(--sport-nav-edge); }
+.coach-drawer .coach-sidebar-user { padding: 10px; border-radius: 15px; background: var(--drawer-wave); }
+.coach-drawer .coach-sidebar-user > span { border-radius: 50%; background: var(--brand-action); color: white; }
+@media (prefers-reduced-motion: no-preference) {
+  .coach-drawer[open] { animation: drawer-slide-in .22s ease-out; }
+  @keyframes drawer-slide-in { from { transform: translateX(100%); } to { transform: translateX(0); } }
+}
+@media (prefers-reduced-motion: reduce) {
+  .coach-drawer nav a { transition: none; }
+  .coach-drawer nav a:hover { transform: none; }
+}
+
+/* Account actions need their own foreground and surface in both drawers. */
+:root[data-theme] dialog.coach-drawer .coach-sidebar-bottom button {
+  background: var(--drawer-icon);
+  color: var(--drawer-ink);
+  border: 1px solid var(--sport-nav-edge);
+}
+:root[data-theme] dialog.coach-drawer .coach-sidebar-bottom button:last-child {
+  background: var(--drawer-violet-bg);
+  color: var(--drawer-violet);
+}
+:root[data-theme] dialog.coach-drawer .coach-sidebar-bottom button:is(:hover, :focus-visible) {
+  border-color: currentColor;
+}
+:root[data-theme] dialog.coach-drawer .coach-sidebar-bottom button .interface-icon {
+  color: inherit;
+}
+
+:root[data-theme] dialog.coach-drawer .coach-sidebar-bottom button {
+  margin-block-start: 0;
+}
+:root[data-theme] dialog.coach-drawer .coach-sidebar-bottom button + button {
+  margin-block-start: 12px;
+}
+
+.student-programs-dialog {
+  -webkit-user-select: none;
+  user-select: none;
+  width: min(660px, calc(100% - 24px));
+  max-height: 85dvh;
+  overflow: auto;
+  margin: auto;
+  color: var(--sport-nav-text);
+  background: var(--sport-page);
+}
+.student-programs-dialog::backdrop { background: #101528a0; }
+.student-programs-dialog :is(article, details) {
+  padding: 14px;
+  margin-block: 10px;
+  border: 1px solid var(--sport-nav-edge);
+  border-radius: 12px;
+}
+
+.student-programs-dialog {
+  box-sizing: border-box;
+  padding: 0 clamp(12px, 3vw, 24px) 18px;
+  border: 1px solid var(--sport-nav-edge);
+  border-radius: 22px;
+  box-shadow: 0 24px 70px #080f3555;
+  overscroll-behavior: contain;
+}
+.student-programs-dialog > .coach-title {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 0;
+  background: var(--sport-page);
+  border-block-end: 1px solid var(--sport-nav-edge);
+}
+.student-programs-dialog > .coach-title h2 { margin: 0; font-size: clamp(1rem, 3vw, 1.25rem); }
+.student-programs-dialog > :is(article, details) {
+  border-inline-start: 4px solid var(--program-accent);
+  background: var(--sport-nav);
+}
+.student-program-training { --program-accent: #568cf0; }
+.student-program-nutrition { --program-accent: #26a68a; }
+.student-program-supplements { --program-accent: #a478ed; }
+.student-programs-dialog article h3 { margin: 0; }
+.student-programs-dialog details > summary {
+  cursor: pointer;
+  font-weight: 750;
+  padding-block: 4px;
+}
+.student-programs-dialog details[open] > summary { margin-block-end: 12px; }
+.student-programs-dialog article > button {
+  background: var(--brand-action);
+  border-color: transparent;
+  color: #fff;
+}
+
+.student-training-cards { display: none; }
+@media (max-width: 700px) {
+  .student-panel .student-training-table { display: none; }
+  .student-training-cards { display: grid; gap: 14px; }
+  .student-training-card {
+    display: grid;
+    gap: 12px;
+    padding: 14px;
+    border: 1px solid var(--sport-nav-edge);
+    border-inline-start: 4px solid #3994ff;
+    border-radius: 17px;
+    background: var(--sport-nav);
+    box-shadow: 0 6px 16px #2466bc16;
+  }
+  .student-training-heading { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .student-training-heading h3 { margin: 0; flex: 1 1 100px; overflow-wrap: anywhere; }
+  .student-training-icon {
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    border-radius: 12px;
+    background: var(--drawer-icon);
+    color: var(--drawer-ink);
+  }
+  .student-training-card dl { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; }
+  .student-training-card dl > div {
+    flex: 1 1 84px;
+    min-width: 0;
+    padding: 8px;
+    border-radius: 10px;
+    background: var(--sport-page);
+  }
+  .student-training-card dt { display: flex; align-items: center; gap: 4px; font-size: .8rem; }
+  .student-training-card dt .interface-icon { width: 15px; height: 15px; color: var(--drawer-ink); }
+  .student-training-card dd { margin: 4px 0 0; font-weight: 700; overflow-wrap: anywhere; }
+  .student-panel .student-training-action button:not(:disabled) {
+    background: linear-gradient(110deg, #0879df, #175ad0);
+    color: #fff;
+    border-color: #428ce7;
+  }
+  .student-training-action button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    width: 100%;
+    min-height: 44px;
+  }
+}
+.student-training-table td button .interface-icon { display: none; }
+
+/* Landing page: soft surfaces and bright athletic accents. */
+:root[data-theme] .public-home .public-nav {
+  position: sticky;
+  top: 12px;
+  z-index: 25;
+  box-sizing: border-box;
+  padding: 14px 22px;
+  border: 1px solid var(--sport-nav-edge);
+  border-radius: 20px;
+  box-shadow: 0 8px 26px #162c6812;
+}
+.public-home .public-nav nav a { padding: 8px 4px; }
+.public-home .public-nav nav a:hover { color: var(--drawer-ink); }
+.public-home .public-hero { gap: clamp(24px, 5vw, 64px); padding-block: 70px; }
+:root[data-theme] .public-home .public-hero h1 span {
+  color: var(--drawer-ink);
+  background: linear-gradient(110deg, #0879df, #7a44d6);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+:root[data-theme="dark"] .public-home .public-hero h1 span {
+  background-image: linear-gradient(110deg, #70ccff, #d0a4ff);
+}
+:root[data-theme] .public-home .public-preview {
+  background: radial-gradient(ellipse at 100% 0, var(--drawer-wave), transparent 70%), var(--sport-nav);
+  color: var(--sport-nav-text);
+  border: 1px solid var(--sport-nav-edge);
+  box-shadow: 0 22px 60px var(--sport-shadow);
+  transform: none;
+  padding: clamp(20px, 3vw, 32px);
+}
+:root[data-theme] .public-home .public-preview :is(.preview-top, .preview-table > div:first-child, .preview-bottom) { color: var(--sport-nav-text); }
+:root[data-theme] .public-home .public-preview :is(.preview-top, .preview-table > div) { border-color: var(--sport-nav-edge); }
+:root[data-theme] .public-home .public-preview :is(.preview-title small, .preview-bottom b) { color: var(--drawer-ink); }
+:root[data-theme] .public-home .preview-days span {
+  background: var(--sport-page);
+  color: var(--sport-nav-text);
+  border-color: var(--sport-nav-edge);
+  border-radius: 10px;
+}
+:root[data-theme] .public-home .preview-days span:first-child,
+:root[data-theme] .public-home .preview-mark { background: var(--brand-action); color: white; }
+:root[data-theme] .public-home :is(.public-feature-grid article, .public-role-list article, .public-faq details) {
+  background: var(--sport-nav);
+  border: 1px solid var(--sport-nav-edge);
+  border-radius: 20px;
+  box-shadow: 0 8px 24px #162c680c;
+}
+.public-home .public-role-list { display: grid; gap: 16px; }
+.public-home .public-role-list article { padding: 24px; }
+.public-feature-icon { display: grid; place-items: center; width: 48px; height: 48px; margin-bottom: 20px; border-radius: 15px; background: var(--drawer-icon); color: var(--drawer-ink); }
+.public-feature-grid article:nth-child(3) .public-feature-icon { background: var(--drawer-violet-bg); color: var(--drawer-violet); }
+:root[data-theme] .public-home .public-trial-banner { background: var(--drawer-icon); color: var(--sport-nav-text); border-color: var(--sport-nav-edge); }
+:root[data-theme] .public-home .public-trial-banner bdi { color: var(--drawer-ink); border-color: var(--drawer-ink); }
+.public-home .public-faq details { margin-block: 12px; padding: 4px 18px; }
+.public-home :is(#features, #panels, #start) { scroll-margin-top: 110px; }
+@media (max-width: 700px) {
+  :root[data-theme] .public-home .public-nav { top: 8px; width: calc(100% - 24px); padding: 12px; flex-wrap: wrap; gap: 12px; }
+  .public-home .public-nav > nav { order: 3; width: 100%; justify-content: center; gap: 24px; border-top: 1px solid var(--sport-nav-edge); padding-top: 8px; }
+  .public-home .public-nav > div { gap: 12px; }
+  .public-home .public-nav .public-button { padding: 9px 12px; min-height: 40px; font-size: 12px; }
+  .public-home .public-logo { font-size: 16px; gap: 6px; }
+  .public-home .public-hero { padding-block: 36px; }
+  .public-home .public-hero h1 { font-size: clamp(29px, 7vw, 42px); letter-spacing: -.5px; }
+  .public-home .public-hero-actions { gap: 16px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .public-feature-grid article { transition: transform .2s ease, box-shadow .2s ease; }
+  .public-feature-grid article:hover { transform: translateY(-4px); box-shadow: 0 14px 30px var(--sport-shadow); }
+}
+
+:root[data-theme] .public-home .public-nav {
+  top: 0;
+  width: 100%;
+  margin-inline: 0;
+  padding-inline: max(18px, calc((100% - 1240px) / 2));
+  border-radius: 0;
+  border-inline: 0;
+  border-block-start: 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .public-home .public-reveal {
+    opacity: 0;
+    transform: translateY(28px);
+    transition: opacity .65s ease, transform .65s cubic-bezier(.2,.7,.2,1);
+  }
+  .public-home .public-reveal.public-revealed {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  .public-feature-grid article:nth-child(2) { transition-delay: .08s; }
+  .public-feature-grid article:nth-child(3) { transition-delay: .16s; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .public-home .public-reveal { opacity: 1; transform: none; transition: none; }
+}
+
+:root[data-theme] .public-home {
+  background-position: center var(--landing-scroll, 0px);
+}
+
+:root[data-theme] .login-brand-panel {
+  background: radial-gradient(ellipse at 5% 90%, var(--drawer-icon), transparent 62%),
+    radial-gradient(ellipse at 95% 10%, var(--drawer-violet-bg), transparent 56%), var(--sport-page);
+  color: var(--sport-nav-text);
+  border-inline-start: 1px solid var(--sport-nav-edge);
+}
+.login-brand-panel::before {
+  width: min(36vw, 480px);
+  height: auto;
+  aspect-ratio: 1;
+  left: -18%;
+  bottom: -16%;
+  border: 0;
+  box-shadow: none;
+  background: var(--drawer-wave);
+}
+.login-brand-panel::after { display: none; }
+.login-brand-panel .brand-copy {
+  max-width: 100%;
+  padding: clamp(20px, 3vw, 42px);
+  border: 1px solid var(--sport-nav-edge);
+  border-radius: 28px;
+  background: var(--sport-nav);
+  box-shadow: 0 20px 50px var(--sport-shadow);
+}
+.login-brand-panel .brand-copy h1 {
+  font-size: clamp(36px, 4vw, 64px);
+  line-height: 1.35;
+  letter-spacing: normal;
+}
+.login-brand-panel .brand-copy h1 span { color: var(--drawer-violet); }
+.login-brand-panel .brand-copy p { color: var(--sport-nav-text); }
+.login-brand-panel .eyebrow {
+  display: inline-block;
+  padding: 5px 12px;
+  border-radius: 999px;
+  color: var(--drawer-ink);
+  background: var(--drawer-icon);
+  letter-spacing: normal;
+}
+@media (min-width: 821px) {
+  .login-brand-panel { padding: clamp(24px, 4vw, 64px); }
+}
+
+:root[data-theme] .login-brand-panel {
+  isolation: isolate;
+  gap: clamp(24px, 5vh, 58px);
+  color: #f7faff;
+  background: radial-gradient(ellipse at 2% 94%, #0879ce 0, transparent 56%),
+    radial-gradient(ellipse at 96% 8%, #733bbc 0, transparent 56%),
+    linear-gradient(145deg, #163d99, #23265c 70%);
+}
+:root[data-theme="dark"] .login-brand-panel {
+  background: radial-gradient(ellipse at 2% 94%, #124eb5 0, transparent 58%),
+    radial-gradient(ellipse at 96% 8%, #5f289c 0, transparent 60%), #141c43;
+}
+.login-brand-panel::before {
+  z-index: -1;
+  background: transparent;
+  border: 1px solid #d5e4ff55;
+  box-shadow: 0 0 0 34px #d4e4ff10, 0 0 0 68px #d4e4ff10, 0 0 0 102px #d4e4ff0d;
+}
+.login-brand-panel::after {
+  display: block;
+  z-index: -1;
+  background: radial-gradient(circle, #f3edff47 1px, transparent 1.5px) left top / 18px 18px;
+  mask-image: radial-gradient(ellipse at left top, black, transparent 60%);
+}
+.login-brand-panel .brand-copy { padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; }
+.login-brand-panel .brand-copy p { color: #e2eaff; }
+.login-brand-panel .brand-copy h1 span { color: #cbd9ff; }
+.login-brand-panel .eyebrow { color: #fff; background: #e4edff24; border: 1px solid #e4edff55; }
+.login-brand-preview {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  max-width: 430px;
+  padding: 14px;
+  border: 1px solid #e4edff55;
+  border-radius: 18px;
+  background: #ffffff19;
+  box-shadow: 0 14px 36px #10133a38;
+}
+.login-preview-icon { display: grid; place-items: center; width: 42px; height: 42px; border-radius: 13px; background: #d3e6ff; color: #184894; }
+.login-brand-preview :is(small, strong) { display: block; }
+.login-brand-preview small { color: #e3eaff; }
+.login-preview-sets { margin-inline-start: auto; font-size: .85rem; }
+
+:root[data-theme] .student-training-card .student-training-icon {
+  background: var(--drawer-violet-bg);
+  color: var(--drawer-violet);
+}
+:root[data-theme] .student-training-card :is(dt, .coach-status) .interface-icon {
+  width: 16px;
+  height: 16px;
+  flex: 0 0 16px;
+  color: var(--drawer-violet);
+}
+:root[data-theme] .student-training-card .coach-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+:root[data-theme] .student-training-card .coach-status[data-status="active"] {
+  background: #d6fbe8;
+  color: #116745;
+  border-color: #9ee4bf;
+}
+:root[data-theme] .student-training-card .coach-status[data-status="active"] .interface-icon {
+  color: inherit;
+}
+
+:root[data-theme] .student-panel .student-program-switch button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  color: var(--drawer-ink);
+  background: var(--drawer-icon);
+  border-color: var(--sport-nav-edge);
+}
+:root[data-theme] .student-panel .student-program-switch button[aria-pressed="true"] {
+  color: #fff;
+  background: linear-gradient(120deg, #0879df, #1765d7);
+  border-color: #428ce7;
+}
+.student-panel .student-program-switch button .interface-icon {
+  width: 18px;
+  height: 18px;
+  flex: 0 0 18px;
+}
+
+.exercise-video-preview .exercise-preview-play {
+  position: absolute;
+  inset: 50% auto auto 50%;
+  transform: translate(-50%, -50%);
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: #101528bf;
+  color: #fff;
+  font-size: 13px;
+  pointer-events: none;
+}
+
+.exercise-video-preview video { transition: filter .2s ease; }
+.exercise-video-preview .exercise-preview-play { opacity: 0; transition: opacity .2s ease; }
+.exercise-video-preview:is(:hover, :focus-visible) video { filter: blur(2px) brightness(.65); }
+.exercise-video-preview:is(:hover, :focus-visible) .exercise-preview-play,
+.exercise-video-preview:not(:has(video)) .exercise-preview-play { opacity: 1; }
+@media (prefers-reduced-motion: reduce) {
+  .exercise-video-preview :is(video, .exercise-preview-play) { transition: none; }
+}
+
+:root[data-theme] .student-panel .exercise-video-preview {
+  background: var(--drawer-icon);
+}
+.exercise-video-preview .exercise-preview-play {
+  background: #fff;
+  color: #23355a;
+}
+.exercise-video-preview:not(:hover):not(:focus-visible):not(:has(video)) .exercise-preview-play {
+  opacity: 0;
+}
+
+.exercise-video-preview .exercise-preview-play::before {
+  content: '';
+  width: 12px;
+  height: 14px;
+  background: currentColor;
+  clip-path: polygon(0 0, 100% 50%, 0 100%);
+  transform: translateX(1px);
+}
+
+:root[data-theme] .student-panel .workout-session-card {
+  padding: clamp(16px, 3vw, 24px);
+  border: 1px solid var(--sport-nav-edge);
+  border-radius: 20px;
+  color: var(--sport-nav-text);
+  background: linear-gradient(125deg, var(--drawer-icon), var(--sport-page) 58%, var(--drawer-violet-bg));
+  box-shadow: 0 8px 24px var(--sport-shadow);
+}
+.workout-session-heading { display: flex; align-items: center; gap: 12px; }
+.workout-session-heading h3 { margin: 0; }
+.workout-session-heading p { margin: 4px 0 0; font-size: .88rem; }
+.workout-session-icon {
+  display: grid;
+  place-items: center;
+  flex: 0 0 44px;
+  height: 44px;
+  border-radius: 14px;
+  background: var(--drawer-violet-bg);
+  color: var(--drawer-violet);
+}
+.workout-session-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-block: 16px 4px; }
+:root[data-theme] .student-panel .workout-session-actions > button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  margin: 0;
+  border-radius: 12px;
+}
+:root[data-theme] .student-panel button.workout-start {
+  background: linear-gradient(115deg, #0766c9, #7136c5);
+  color: white;
+  border-color: transparent;
+  font-weight: 800;
+}
+:root[data-theme] .student-panel button.workout-help {
+  background: var(--sport-page);
+  color: var(--drawer-ink);
+  border-color: var(--sport-nav-edge);
+}
+@media (max-width: 480px) {
+  .workout-session-actions > button { flex: 1 1 auto; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .workout-start { animation: workout-start-glow 2.4s ease-in-out 2; }
+  .workout-start .interface-icon { transition: transform .2s ease; }
+  .workout-start:is(:hover, :focus-visible) .interface-icon { transform: translateX(-3px); }
+  @keyframes workout-start-glow {
+    0%, 100% { box-shadow: 0 0 0 0 #5181ef00; }
+    50% { box-shadow: 0 0 0 5px #5181ef40; }
+  }
+}
+
+.panel-header-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.panel-header-brand img {
+  width: 34px;
+  height: 34px;
+  flex: 0 0 34px;
+  border-radius: 9px;
+  object-fit: cover;
+}
+@media (max-width: 430px) {
+  .panel-header-brand img { width: 28px; height: 28px; flex-basis: 28px; }
+  .coach-drawer-header .panel-header-brand { gap: 4px; }
+}

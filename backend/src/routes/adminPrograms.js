@@ -64,7 +64,9 @@ router.get('/:id/videos/:filename', async (req, res) => {
   const videoUrls = await resolveProgramExerciseVideos(exercises);
   if (!videoUrls.includes('/api/coach/videos/' + filename)) return res.status(404).json({ message: 'ویدئو پیدا نشد.' });
   const directory = fileURLToPath(new URL('../../storage/videos/', import.meta.url));
-  res.sendFile(path.join(directory, filename));
+  res.set('Cache-Control', 'private, no-cache');
+  res.vary('Authorization');
+  res.sendFile(path.join(directory, filename), { cacheControl: false });
 });
 
 export default router;

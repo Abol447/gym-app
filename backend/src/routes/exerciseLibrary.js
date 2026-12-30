@@ -184,7 +184,9 @@ export function createExerciseLibraryRouter(role) {
   router.post('/videos', parseVideoUpload, saveVideoUpload);
   router.get('/videos/:filename', async (req, res) => {
     if (!await canReadExerciseVideo(req.params.filename, req.auth)) return res.status(404).json({ message: 'ویدئو پیدا نشد.' });
-    res.sendFile(path.join(directory, req.params.filename));
+    res.set('Cache-Control', 'private, no-cache');
+    res.vary('Authorization');
+    res.sendFile(path.join(directory, req.params.filename), { cacheControl: false });
   });
   return router;
 }

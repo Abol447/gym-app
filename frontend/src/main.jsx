@@ -8,7 +8,7 @@ import './theme.css';
 
 const savedTheme = localStorage.getItem('gym-theme');
 const initialTheme = savedTheme === 'dark' || savedTheme === 'light'
-  ? savedTheme : 'dark';
+  ? savedTheme : 'light';
 document.documentElement.dataset.theme = initialTheme;
 
 function ThemeToggle() {
