@@ -17,8 +17,8 @@ export function exerciseVideoReferences(filename) {
 }
 
 export async function resolveProgramExerciseVideos(exercises) {
-  const keys = [...new Set(exercises.filter(exercise => !exercise.videoUrl?.trim())
-    .map(exercise => normalizeExerciseName(exercise.name)))];
+  // Legacy programs have no library ID. Match their exercises by normalized name.
+  const keys = [...new Set(exercises.map(exercise => normalizeExerciseName(exercise.name)))];
   const libraryVideos = new Map();
   if (keys.length) {
     const [rows] = await pool.execute(
@@ -32,7 +32,7 @@ export async function resolveProgramExerciseVideos(exercises) {
     }
   }
   return exercises.map(exercise => normalizeExerciseVideoUrl(
-    exercise.videoUrl?.trim() || libraryVideos.get(normalizeExerciseName(exercise.name)) || null,
+    libraryVideos.get(normalizeExerciseName(exercise.name)) || exercise.videoUrl?.trim() || null,
   ));
 }
 
