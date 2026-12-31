@@ -8,7 +8,7 @@ import { authenticatedFetch, clearSession, getSession, getToken } from '../utils
 import './ReportsPage.css';
 import { todayInPersian, persianDateToISO } from '../utils/persianDate.js';
 
-const api = import.meta.env.VITE_API_URL || 'http://localhost:4000/api';
+const api = import.meta.env.VITE_API_URL || '/api';
 const statuses = { active: 'فعال', inactive: 'غیرفعال', blocked: 'مسدود', completed: 'تکمیل‌شده', cancelled: 'لغوشده' };
 const fields = measurementFields;
 const dateValue = date => persianDateToISO(todayInPersian(date));
@@ -127,8 +127,8 @@ function ReportsPage() {
         </section>
         {student && <ReportTable title="اندازه‌گیری‌های ورزشکار" filename="measurements" headers={['تاریخ', ...fields.map(([, label]) => label)]} rows={measurements.map(item => [displayDate(item.measuredAt), ...fields.map(([key]) => item[key])])} />}
       </>}
+      <CoachWorkoutReports />
     </div>
-    <CoachWorkoutReports />
   </main>;
 }
 

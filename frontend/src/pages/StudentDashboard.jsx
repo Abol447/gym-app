@@ -105,7 +105,7 @@ export default function StudentDashboard({ user }) {
                 </div> : <button className="coach-primary" type="button" onClick={() => setSelected(program.id)}><InterfaceIcon name="eye" /> مشاهده برنامه</button>);
   return <main className="coach-panel student-panel" dir="rtl">
     <header className="coach-header">
-      <a className="panel-header-brand" href="/student"><img src="/training-brand.jpeg" alt="" /><span>مربی من · پنل شاگرد</span></a>
+      <a className="panel-header-brand" href="/student"><img src="/training-brand.jpeg" alt="" /><span>پایدار · پنل شاگرد</span></a>
       <button className="student-menu-trigger" type="button" aria-label="باز کردن منوی شاگرد"
         aria-controls="student-menu" aria-expanded={menuOpen} onClick={() => {
           menu.current.showModal();
@@ -123,7 +123,7 @@ export default function StudentDashboard({ user }) {
       <button className="coach-drawer-close" type="button" aria-label="بستن منو" onClick={() => menu.current.close()}>
         <InterfaceIcon name="close" />
       </button>
-      <a className="coach-sidebar-brand" href="/student"><img src="/training-brand.jpeg" alt="" /><span>مربی من<small>پنل شاگرد</small></span></a>
+      <a className="coach-sidebar-brand" href="/student"><img src="/training-brand.jpeg" alt="" /><span>پایدار<small>پنل شاگرد</small></span></a>
       {data && !error && <nav aria-label="دسترسی سریع">
         {shortcuts.map(([icon, label, href, action]) => <a key={label} href={href} onClick={() => {
           menu.current.close();

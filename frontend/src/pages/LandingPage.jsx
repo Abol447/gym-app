@@ -1,76 +1,109 @@
-import React, { useEffect, useRef, useState } from 'react';
-import './LandingPage.css';
+import React, { useEffect, useState } from 'react';
 import './LandingJourney.css';
 import InterfaceIcon from '../components/InterfaceIcon.jsx';
+import ParticleMark from '../components/ParticleMark.jsx';
+import LandingLoader from '../components/LandingLoader.jsx';
 
-const chapters = [
-  { icon: 'library', label: 'تمرین', title: 'هر حرکت، یک قدم جلوتر.', text: 'برنامه اختصاصی بنویسید؛ از روزهای تمرین و تعداد ست‌ها تا سوپرست و ویدئوی اجرای حرکت. شاگرد برنامه‌اش را همان‌جا همراه دارد.', tag: 'از برنامه‌ریزی تا ثبت هر ست', rows: [['پرس سینه', '۳ ست × ۱۲ تکرار'], ['اسکوات', '۴ ست × ۱۰ تکرار'], ['لت سیم‌کش', '۳ ست × ۱۲ تکرار']] },
-  { icon: 'nutrition', label: 'تغذیه و مکمل', title: 'کنار هر تمرین، یک برنامه کامل.', text: 'وعده‌های غذایی و برنامه مکمل و ویتامین را برای هر شاگرد تنظیم کنید. همه برنامه‌ها در پنل شخصی او، مرتب و در دسترس‌اند.', tag: 'برنامه روزانه، واضح و منظم', rows: [['صبحانه', 'وعده اول روز'], ['ناهار', 'وعده اصلی'], ['مکمل و ویتامین', 'طبق برنامه مربی']] },
-  { icon: 'reports', label: 'پیشرفت', title: 'تلاش‌ها دیده می‌شوند.', text: 'شاگرد ست‌ها، وزن و تکرار واقعی را ثبت می‌کند. مربی گزارش جلسات و تغییرات اندازه‌های بدنی را می‌بیند تا برای قدم بعدی تصمیم بگیرد.', tag: 'هر جلسه، بخشی از مسیر شما', rows: [['جلسه تمرینی', 'پایان‌یافته'], ['ست‌های ثبت‌شده', '۱۲ ست'], ['مدت تمرین', '۴۵ دقیقه']] },
+const steps = [
+  { eyebrow: 'مربی برنامه می‌سازد', title: 'برنامه را دقیق و روشن بچین.', text: 'برای هر شاگرد روز تمرین، حرکت، ست، تکرار و استراحت را مشخص کن. پیش از افزودن حرکت، ویدئوی اجرای آن را ببین.' },
+  { eyebrow: 'شاگرد تمرین می‌کند', title: 'شاگرد می‌داند امروز چه کند.', text: 'شاگرد برنامه روز را در گوشی باز می‌کند، اجرای حرکت را می‌بیند و وزن و تکرار واقعی هر ست را ثبت می‌کند.' },
+  { eyebrow: 'مربی نتیجه را می‌بیند', title: 'جلسه به گزارش تبدیل می‌شود.', text: 'پس از پایان تمرین، مربی ست‌های ثبت‌شده و روند اندازه‌های بدنی را بررسی می‌کند و برای قدم بعدی تصمیم می‌گیرد.' },
 ];
 const features = [
-  ['person', 'هر شاگرد، یک فضای شخصی', 'برنامه‌ها و اطلاعات هر شاگرد را جدا و منظم مدیریت کنید.'],
-  ['library', 'بانک حرکات و ویدئو', 'حرکت را انتخاب کنید و اجرای آن را در پیش‌نمایش ببینید.'],
-  ['calendar', 'برنامه‌ریزی روز و هفته', 'برنامه هر روز را متناسب با دوره تمرینی بچینید.'],
-  ['nutrition', 'برنامه غذایی', 'وعده‌های هر روز را کنار برنامه تمرینی قرار دهید.'],
-  ['capsule', 'مکمل و ویتامین', 'برنامه مکمل‌ها را در بخش اختصاصی تنظیم کنید.'],
-  ['reports', 'گزارش جلسات', 'از ست‌های ثبت‌شده تا روند تغییرات بدن را دنبال کنید.'],
+  ['person', 'فضای شخصی شاگرد', 'برنامه‌ها و مشخصات هر شاگرد جدا و منظم در دسترس‌اند.'],
+  ['library', 'بانک حرکت و ویدئو', 'حرکت را جست‌وجو و پیش از افزودن، اجرای آن را مشاهده کن.'],
+  ['nutrition', 'برنامه غذایی', 'وعده‌های هر روز را در کنار برنامه تمرینی تنظیم کن.'],
+  ['capsule', 'مکمل و ویتامین', 'دستور مکمل‌ها در بخش اختصاصی خود ثبت می‌شود.'],
 ];
 
-function Demo({ chapter = 0 }) {
-  const item = chapters[chapter];
-  return <div className="lj-demo">
-    <div className="lj-demo-top"><img src="/training-brand.jpeg" alt="" /><span>مربی من<small>پنل شاگرد · پیش‌نمایش نمونه</small></span><InterfaceIcon name="menu" /></div>
-    <div className="lj-demo-greeting"><small>برای یک قدم بهتر آماده‌ای؟</small><h3>امروز، نوبت توست.</h3><span><InterfaceIcon name="calendar" /> برنامه شخصی من</span></div>
-    <div className="lj-demo-tabs">{chapters.map((c, i) => <span key={c.label} className={i === chapter ? 'is-active' : ''}><InterfaceIcon name={c.icon} />{c.label}</span>)}</div>
-    <div className="lj-demo-heading"><b>{item.tag}</b><span className="lj-status">فعال</span></div>
-    {item.rows.map(([name, detail], i) => <div className="lj-demo-row" key={name}><span className="lj-demo-icon"><InterfaceIcon name={chapter === 0 ? 'library' : item.icon} /></span><div><b>{name}</b><small>{detail}</small></div><span className="lj-row-number">{['۰۱', '۰۲', '۰۳'][i]}</span></div>)}
-    {chapter === 2 ? <div className="lj-chart" aria-label="نمودار نمایشی پیشرفت">{[32, 48, 40, 65, 58, 84, 95].map((h,i) => <span key={i} style={{ height: h + '%' }} />)}</div> : <div className="lj-demo-bottom"><InterfaceIcon name="check" />{chapter === 0 ? 'تمرین با برنامه، پیشرفت با استمرار' : 'همه‌چیز کنار برنامه تمرینی'}</div>}
+function Preview({ type = 0 }) {
+  const labels = ['برنامه تمرینی شنبه', 'جلسه تمرین امروز', 'گزارش جلسه شاگرد'];
+  return <div className="lj-preview" aria-label={`نمونه نمایشی ${labels[type]}`}>
+    <div className="lj-preview-head"><span className="lj-preview-brand"><img src="/training-brand.jpeg" width="32" height="32" alt="" />پایدار</span><span>{type === 1 ? 'پنل شاگرد' : 'پنل مربی'}</span></div>
+    <div className="lj-preview-body">
+      <div className="lj-preview-title"><small>نمونه نمایشی</small><strong>{labels[type]}</strong></div>
+      {type === 0 && <>
+        <div className="lj-preview-pills"><span className="is-selected">شنبه</span><span>دوشنبه</span><span>چهارشنبه</span></div>
+        <div className="lj-preview-list">{[['پرس سینه', '۳ ست · ۱۲ تکرار'], ['اسکوات', '۴ ست · ۱۰ تکرار'], ['لت سیم‌کش', '۳ ست · ۱۲ تکرار']].map(([name, detail], index) => <div key={name}><span className="lj-preview-index">۰{index + 1}</span><span><b>{name}</b><small>{detail}</small></span><InterfaceIcon name="eye" /></div>)}</div>
+        <div className="lj-preview-foot"><InterfaceIcon name="check" />آماده برای شاگرد</div>
+      </>}
+      {type === 1 && <>
+        <div className="lj-session-progress"><span>پرس سینه</span><b>۲ از ۳ ست</b></div><div className="lj-session-track"><span /></div>
+        <div className="lj-session-exercise"><span className="lj-preview-index"><InterfaceIcon name="library" /></span><span><b>پرس سینه</b><small>ویدئوی اجرای حرکت در دسترس است</small></span><InterfaceIcon name="eye" /></div>
+        <div className="lj-session-fields"><span><small>وزن واقعی</small><b>۴۰ کیلوگرم</b></span><span><small>تکرار واقعی</small><b>۱۲ تکرار</b></span></div>
+        <div className="lj-preview-foot"><InterfaceIcon name="check" />ست دوم ثبت شد</div>
+      </>}
+      {type === 2 && <>
+        <div className="lj-report-stats"><span><small>ست‌های ثبت‌شده</small><b>۱۲</b></span><span><small>مدت جلسه</small><b>۴۵ دقیقه</b></span></div>
+        <div className="lj-report-chart" role="img" aria-label="نمودار نمونه روند جلسات تمرینی">{[36, 50, 45, 63, 70, 86, 100].map((height, index) => <span key={index} style={{ height: `${height}%` }} />)}</div>
+        <div className="lj-report-note"><InterfaceIcon name="reports" />گزارش جلسه کنار روند تغییرات بدن</div>
+      </>}
+    </div>
   </div>;
 }
 
 export default function LandingPage() {
-  const root = useRef(null);
-  const journey = useRef(null);
-  const [active, setActive] = useState(0);
   const [menu, setMenu] = useState(false);
   useEffect(() => {
     const previous = document.title;
-    document.title = 'مربی من | تمرین، تغذیه و پیشرفت';
+    document.title = 'پایدار | مدیریت تمرین، تغذیه و پیشرفت شاگردان';
     return () => { document.title = previous; };
   }, []);
   useEffect(() => {
-    const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
-    let frame = 0;
-    const update = () => {
-      frame = 0;
-      const el = journey.current;
-      const rect = el.getBoundingClientRect();
-      const available = rect.height - window.innerHeight;
-      const p = Math.max(0, Math.min(1, -rect.top / Math.max(1, available)));
-      setActive(Math.min(2, Math.floor(p * 3)));
-      root.current.style.setProperty('--journey-progress', p);
-      root.current.style.setProperty('--hero-shift', motion.matches ? '0px' : `${Math.min(window.scrollY * .16, 100)}px`);
-      root.current.style.setProperty('--scene-tilt', motion.matches ? '0deg' : `${Math.sin(p * Math.PI * 4) * 3}deg`);
-    };
-    const schedule = () => { if (!frame) frame = requestAnimationFrame(update); };
-    update();
-    window.addEventListener('scroll', schedule, { passive: true });
-    window.addEventListener('resize', schedule);
-    motion.addEventListener('change', schedule);
-    return () => { cancelAnimationFrame(frame); window.removeEventListener('scroll', schedule); window.removeEventListener('resize', schedule); motion.removeEventListener('change', schedule); };
-  }, []);
-  return <div className="lj-page" dir="rtl" ref={root}>
+    if (!menu) return undefined;
+    const onKeyDown = event => { if (event.key === 'Escape') setMenu(false); };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [menu]);
+  return <div className="lj-page" dir="rtl">
+    <LandingLoader />
     <a className="lj-skip" href="#landing-main">رفتن به محتوای اصلی</a>
-    <header className="lj-nav"><a href="/" className="lj-brand"><img src="/training-brand.jpeg" alt="" />مربی من</a><nav className={menu ? 'is-open' : ''} aria-label="منوی اصلی"><a href="#journey" onClick={() => setMenu(false)}>مسیر همراهی</a><a href="#features" onClick={() => setMenu(false)}>امکانات</a><a href="#start" onClick={() => setMenu(false)}>شروع کنیم</a></nav><div className="lj-nav-actions"><a href="/login">ورود</a><a href="/register" className="lj-button">ساخت حساب مربی<InterfaceIcon name="arrow" /></a><button className="lj-menu" aria-label={menu ? 'بستن منو' : 'باز کردن منو'} aria-expanded={menu} onClick={() => setMenu(!menu)}><InterfaceIcon name={menu ? 'close' : 'menu'} /></button></div></header>
+    <header className="lj-nav">
+      <a href="/" className="lj-brand"><img src="/training-brand.jpeg" width="42" height="42" alt="" />پایدار</a>
+      <nav className={menu ? 'is-open' : ''} id="lj-main-nav" aria-label="منوی اصلی">
+        <a href="#journey" onClick={() => setMenu(false)}>مسیر همراهی</a><a href="#features" onClick={() => setMenu(false)}>امکانات</a><a href="#start" onClick={() => setMenu(false)}>شروع کنیم</a>
+        <a className="lj-mobile-register" href="/register?code=MORABI30">ساخت حساب مربی</a>
+      </nav>
+      <div className="lj-nav-actions"><a href="/login">ورود</a><a href="/register?code=MORABI30" className="lj-button">ساخت حساب مربی<InterfaceIcon name="arrow" /></a><button type="button" className="lj-menu" aria-label={menu ? 'بستن منو' : 'باز کردن منو'} aria-controls="lj-main-nav" aria-expanded={menu} onClick={() => setMenu(value => !value)}><InterfaceIcon name={menu ? 'close' : 'menu'} /></button></div>
+    </header>
     <main id="landing-main">
-      <section className="lj-hero"><div className="lj-orbit lj-orbit-one" aria-hidden="true" /><div className="lj-orbit lj-orbit-two" aria-hidden="true" /><div className="lj-hero-copy"><span className="lj-eyebrow"><span /> همراه مربی. کنار شاگرد.</span><h1>برنامه از تو.<br /><em>پیشرفت، با هم.</em></h1><p>تمرین، تغذیه و مسیر پیشرفت شاگردهایت را یک‌جا مدیریت کن. وقت کمتری برای کارهای پراکنده؛ تمرکز بیشتر روی مربی‌گری.</p><div className="lj-hero-actions"><a href="/register" className="lj-button">شروع مربی‌گری من<InterfaceIcon name="arrow" /></a><a href="#journey" className="lj-text-link">ببین چطور کار می‌کند <span>↓</span></a></div><div className="lj-hero-tags"><span><InterfaceIcon name="check" />مناسب موبایل</span><span><InterfaceIcon name="check" />پنل اختصاصی شاگرد</span></div></div><div className="lj-hero-art"><div className="lj-art-halo" /><div className="lj-floating lj-floating-one"><InterfaceIcon name="reports" /><span>هر جلسه، یک قدم جلوتر<small>گزارش تمرین کنار برنامه</small></span></div><div className="lj-phone"><Demo /></div><div className="lj-floating lj-floating-two"><span className="lj-floating-check"><InterfaceIcon name="check" /></span><span>همه برنامه‌ها، یک‌جا<small>تمرین · تغذیه · مکمل</small></span></div></div><a href="#journey" className="lj-scroll-hint">مسیر را دنبال کن <span>↓</span></a></section>
-      <div className="lj-ribbon" aria-hidden="true"><span>تمرین هوشمند</span><i>✦</i><span>همراهی مستمر</span><i>✦</i><span>پیشرفت قابل مشاهده</span><i>✦</i><span>یک فضای مشترک</span></div>
-      <section className="lj-journey" id="journey" ref={journey} aria-label="آشنایی با مسیر تمرین، تغذیه و پیشرفت"><div className="lj-journey-sticky"><div className="lj-journey-copy"><span className="lj-eyebrow">از اولین برنامه تا قدم بعدی</span><div className="lj-chapter-tabs">{chapters.map((c,i) => <a href={`#chapter-${i}`} key={c.label} aria-current={active === i ? 'step' : undefined}><span>{new Intl.NumberFormat('fa-IR', { minimumIntegerDigits: 2 }).format(i + 1)}</span>{c.label}</a>)}</div><div className="lj-chapter-text">{chapters.map((c,i) => <article key={c.label} className={active === i ? 'is-active' : ''} aria-hidden={active !== i}><span className="lj-feature-icon"><InterfaceIcon name={c.icon} /></span><h2>{c.title}</h2><p>{c.text}</p></article>)}</div><div className="lj-progress" aria-hidden="true"><span /></div><span className="lj-journey-note">با اسکرول، ادامه مسیر را ببین ↓</span></div><div className="lj-scene"><div className="lj-scene-ring" /><div className="lj-scene-phone"><Demo chapter={active} /></div><span className="lj-scene-label">پیش‌نمایش امکانات مربی من</span></div></div>{chapters.map((c,i) => <span className="lj-chapter-anchor" id={`chapter-${i}`} key={i} style={{top:`${i * 30}%`}} />)}</section>
-      <section className="lj-features" id="features"><div className="lj-section-title"><span className="lj-eyebrow">کمتر پراکنده، بیشتر متمرکز</span><h2>ابزارهای تو، برای یک مربی‌گری بهتر.</h2><p>از برنامه‌نویسی تا بررسی جلسه؛ تمام مسیر در یک فضای مشترک.</p></div><div className="lj-feature-grid">{features.map(([icon,title,text],i) => <article key={title}><span className="lj-feature-icon"><InterfaceIcon name={icon} /></span><small>{new Intl.NumberFormat('fa-IR', { minimumIntegerDigits: 2 }).format(i + 1)}</small><h3>{title}</h3><p>{text}</p></article>)}</div></section>
-      <section className="lj-start" id="start"><span className="lj-eyebrow">شروعش ساده است</span><h2>شاگرد بعدی‌ات را<br />با یک برنامه بهتر همراه کن.</h2><div className="lj-steps">{['حساب مربی بساز', 'شاگردت را اضافه کن', 'اولین برنامه را بنویس'].map((s,i)=><span key={s}><b>{new Intl.NumberFormat('fa-IR', { minimumIntegerDigits: 2 }).format(i + 1)}</b>{s}</span>)}</div><a className="lj-button" href="/register">ساخت حساب مربی<InterfaceIcon name="arrow" /></a><a className="lj-offer" href="/register?code=MORABI30">۳۰ روز اعتبار رایگان با کد <bdi>MORABI30</bdi></a></section>
-      <section className="lj-faq"><div><span className="lj-eyebrow">قبل از شروع</span><h2>شاید سؤال تو هم باشد.</h2></div><div>{[['شاگرد چطور وارد می‌شود؟','مربی حساب خود را می‌سازد و شاگرد را از داخل پنل اضافه می‌کند. شاگرد با اطلاعات حسابش وارد پنل شخصی می‌شود.'],['فقط برنامه تمرینی می‌توان نوشت؟','علاوه بر تمرین، برنامه غذایی و مکمل و ویتامین هم در بخش‌های اختصاصی قابل تنظیم‌اند.'],['گزارش تمرین چطور ثبت می‌شود؟','شاگرد جلسه را شروع می‌کند، وزن و تکرار واقعی هر ست را وارد می‌کند و در پایان جلسه گزارش آن برای بررسی در دسترس است.']].map(([q,a])=><details key={q}><summary>{q}<InterfaceIcon name="chevronDown" /></summary><p>{a}</p></details>)}</div></section>
-    </main><footer className="lj-footer"><a className="lj-brand" href="/"><img src="/training-brand.jpeg" alt="" />مربی من</a><p>یک مسیر مشترک برای تمرین و پیشرفت.</p><a href="/login">ورود به پنل ←</a></footer>
+      <section className="lj-hero">
+        <div className="lj-hero-copy"><span className="lj-eyebrow">برای مربی‌هایی که با شاگردشان پیش می‌روند</span><h1>برنامه‌ریزی تمرین.<br /><em>پیگیری پیشرفت.</em></h1><p>پایدار یک فضای مشترک برای مربی و شاگرد است: برنامه تمرین، تغذیه و مکمل را بساز؛ شاگرد جلسه‌اش را ثبت کند و تو نتیجه را ببین.</p>
+          <div className="lj-hero-actions"><a href="/register?code=MORABI30" className="lj-button">ساخت حساب مربی<InterfaceIcon name="arrow" /></a><a href="#journey" className="lj-text-link">نحوه کار را ببین <span aria-hidden="true">↓</span></a></div><p className="lj-hero-offer">۳۰ روز اعتبار رایگان با کد <bdi>MORABI30</bdi></p>
+        </div>
+        <div className="lj-hero-art"><div className="lj-art-halo" aria-hidden="true" /><div className="lj-phone"><Preview /></div><span className="lj-hero-art-caption">نمونه‌ای از برنامه‌ریزی مربی در پایدار</span></div>
+      </section>
+      <section className="lj-journey" id="journey" aria-labelledby="journey-title"><ParticleMark />
+        <div className="lj-journey-intro"><span className="lj-eyebrow">یک مسیر، سه کار روشن</span><h2 id="journey-title">از برنامه تا نتیجه، کنار هم.</h2><p>هر مرحله کار مشخصی را برای مربی یا شاگرد ساده‌تر می‌کند.</p></div>
+        {steps.map((step, index) => <article className="lj-journey-step" key={step.title}>
+          <div className="lj-journey-copy"><span className="lj-step-number">۰{index + 1} / ۰۳</span><span className="lj-step-label">{step.eyebrow}</span><h3>{step.title}</h3><p>{step.text}</p></div>
+          <div className="lj-scene"><div className="lj-scene-phone"><Preview type={index} /></div></div>
+        </article>)}
+      </section>
+      <section className="lj-features" id="features" aria-labelledby="features-title"><div className="lj-section-title"><span className="lj-eyebrow">ابزارهای کنار برنامه</span><h2 id="features-title">هر چیزی سر جای خودش.</h2><p>امکانات هر شاگرد در پنل شخصی او جمع می‌شوند تا برنامه گم نشود.</p></div><div className="lj-feature-grid">{features.map(([icon, title, text]) => <article key={title}><span className="lj-feature-icon"><InterfaceIcon name={icon} /></span><h3>{title}</h3><p>{text}</p></article>)}</div></section>
+      <section className="lj-start" id="start" aria-labelledby="start-title"><span className="lj-eyebrow">شروع کار</span><h2 id="start-title">اولین برنامه شاگردت را بساز.</h2><div className="lj-steps">{['حساب مربی بساز', 'شاگردت را اضافه کن', 'برنامه را تنظیم کن'].map((step, index) => <span key={step}><b>۰{index + 1}</b>{step}</span>)}</div><a className="lj-button" href="/register?code=MORABI30">ساخت حساب مربی<InterfaceIcon name="arrow" /></a><p className="lj-start-offer">کد <bdi>MORABI30</bdi> هنگام ثبت‌نام اعمال می‌شود و ۳۰ روز اعتبار رایگان می‌دهد.</p></section>
+      <section className="lj-faq" aria-labelledby="faq-title"><div className="lj-section-title"><span className="lj-eyebrow">پرسش‌های رایج</span><h2 id="faq-title">قبل از شروع بدان.</h2></div><div className="lj-faq-list">{[
+        ['شاگرد چطور وارد می‌شود؟', 'مربی شاگرد را از داخل پنل اضافه می‌کند. شاگرد با اطلاعات حساب خودش وارد پنل شخصی می‌شود.'],
+        ['فقط برنامه تمرینی می‌توان نوشت؟', 'در کنار تمرین، برنامه غذایی و مکمل و ویتامین هم بخش اختصاصی دارند.'],
+        ['گزارش تمرین چطور ثبت می‌شود؟', 'شاگرد جلسه را شروع می‌کند، وزن و تکرار واقعی هر ست را وارد می‌کند و در پایان، گزارش جلسه برای مربی در دسترس است.'],
+        ['اعتبار رایگان چگونه فعال می‌شود؟', 'از دکمه ساخت حساب مربی در همین صفحه وارد ثبت‌نام شوید. کد MORABI30 از قبل در فرم قرار می‌گیرد و ۳۰ روز اعتبار رایگان فعال می‌کند.'],
+      ].map(([question, answer]) => <details key={question}><summary>{question}<InterfaceIcon name="chevronDown" /></summary><p>{answer}</p></details>)}</div></section>
+    </main>
+    <footer className="lj-footer">
+      <div className="lj-footer-main">
+        <div className="lj-footer-about">
+          <a className="lj-brand" href="/"><img src="/training-brand.jpeg" width="42" height="42" alt="" />پایدار</a>
+          <p>برنامه‌ریزی و پیگیری تمرین، در یک فضای مشترک.</p>
+        </div>
+        <div className="lj-footer-support" aria-label="راه‌های ارتباط با پشتیبانی">
+          <strong>با پشتیبانی در ارتباط باش</strong>
+          <div className="lj-support-links">
+            <a href="https://t.me/paydarsys_ir" target="_blank" rel="noopener noreferrer"><span className="lj-support-icon"><InterfaceIcon name="telegram" /></span><span><small>تلگرام</small><bdi>@paydarsys_ir</bdi></span></a>
+            <a href="tel:+989331699608"><span className="lj-support-icon"><InterfaceIcon name="phone" /></span><span><small>تماس تلفنی</small><bdi>09331699608</bdi></span></a>
+          </div>
+        </div>
+      </div>
+      <div className="lj-footer-bottom"><span>پایدار، همراه مسیر تمرین تو.</span><a href="/login">ورود به پنل <InterfaceIcon name="arrow" /></a></div>
+    </footer>
   </div>;
 }
-

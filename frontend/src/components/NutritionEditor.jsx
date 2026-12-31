@@ -61,7 +61,7 @@ export default function NutritionEditor({ student, onClose, copyMeals, chooser, 
     } finally { setBusy(false); }
   }
 
-  return <main className="coach-panel"><div className="coach-content"><section className="coach-card">
+  return <main className="coach-panel nutrition-editor-page"><div className="coach-content"><section className="coach-card">
     <div className="coach-title">
       <h2 id="nutrition-editor-title">{copyMeals ? 'کپی برنامه غذایی' : student ? 'برنامه غذایی ' + student.name : 'ایجاد برنامه غذایی'}</h2>
       <DashboardBackLink />

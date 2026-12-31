@@ -1,5 +1,5 @@
 import { getToken, getUser } from './authStorage.js';
-const API = import.meta.env.VITE_API_URL || 'http://localhost:4000/api';
+const API = import.meta.env.VITE_API_URL || '/api';
 let ready;
 if ('serviceWorker' in navigator) {
   navigator.serviceWorker.addEventListener('message', event => {

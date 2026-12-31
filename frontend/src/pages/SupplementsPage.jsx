@@ -41,7 +41,7 @@ export default function SupplementsPage() {
     catch (error) { setError(error.message); }
     finally { setBusy(false); }
   }
-  return <main className="coach-panel" dir="rtl"><div className="coach-content"><div className="coach-title"><h1>{copyId ? 'کپی برنامه مکمل' : 'برنامه مکمل'}</h1><DashboardBackLink label="بازگشت به داشبورد" /></div>
+  return <main className="coach-panel supplements-editor-page" dir="rtl"><div className="coach-content"><div className="coach-title"><h1>{copyId ? 'کپی برنامه مکمل' : 'برنامه مکمل'}</h1><DashboardBackLink label="بازگشت به داشبورد" /></div>
     {error && <p className="coach-feedback" role="alert">{error}</p>}
     <section className="coach-card"><form className="program-editor" onSubmit={submit}>
       <label>{copyId ? 'شاگرد مقصد' : 'شاگرد'}<select required value={studentId} disabled={busy} onChange={event => setStudentId(event.target.value)}><option value="">انتخاب شاگرد</option>{students.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>

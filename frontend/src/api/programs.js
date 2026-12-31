@@ -1,7 +1,7 @@
 import { authenticatedFetch } from '../utils/authStorage.js';
 import { getToken } from '../utils/authStorage.js';
 
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:4000/api';
+const API_URL = import.meta.env.VITE_API_URL || '/api';
 async function request(path, signal, method = 'GET') {
   const response = await authenticatedFetch(API_URL + '/admin/programs' + path, {
     headers: { Authorization: 'Bearer ' + getToken() }, signal, method,

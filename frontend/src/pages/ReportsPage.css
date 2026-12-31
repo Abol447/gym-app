@@ -24,3 +24,19 @@
 .reports-table th, .reports-table td { padding: 12px; border-bottom: 1px solid #eceef0; white-space: nowrap; }
 .reports-table th { color: #626871; font-size: 13px; }
 .reports-student { max-width: 320px; }
+
+.workout-reports-card h2 { display: flex; align-items: center; gap: 8px; }
+.workout-reports-card h2 .interface-icon { color: var(--drawer-ink); }
+.workout-report-filters {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  gap: 12px;
+  margin-block-end: 16px;
+  padding: 14px;
+  border: 1px solid var(--sport-nav-edge);
+  border-radius: 14px;
+  background: var(--sport-nav);
+}
+.workout-report-filters label { display: grid; gap: 6px; min-width: 0; }
+.workout-report-filters select { width: 100%; min-height: 44px; }
+.workout-report-filters select:disabled { opacity: .65; }

@@ -8,7 +8,7 @@ import ActivityChart from '../components/admin/ActivityChart.jsx';
 import QuickActions from '../components/admin/QuickActions.jsx';
 import { authenticatedFetch, clearSession, getSession, getToken } from '../utils/authStorage.js';
 
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:4000/api';
+const API_URL = import.meta.env.VITE_API_URL || '/api';
 
 export default function AdminDashboard() {
   const { user } = getSession();

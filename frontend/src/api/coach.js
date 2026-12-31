@@ -4,7 +4,7 @@ import { authenticatedFetch } from '../utils/authStorage.js';
 import { getToken, getUser } from '../utils/authStorage.js';
 import { readApiResponse } from './readApiResponse.js';
 
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:4000/api';
+const API_URL = import.meta.env.VITE_API_URL || '/api';
 
 async function request(path = '', options = {}) {
   const response = await authenticatedFetch(`${API_URL}/coach${path}`, {

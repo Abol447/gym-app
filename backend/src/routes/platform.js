@@ -6,6 +6,7 @@ import { pool } from '../database/pool.js';
 import { authenticate } from '../middleware/authenticate.js';
 
 const router = Router();
+const creditManagerMobile = '09015524449';
 router.use(authenticate, (req, res, next) => {
   if (req.auth.role !== 'superadmin') return res.status(403).json({ message: 'دسترسی مدیر کل لازم است.' });
   next();
@@ -137,6 +138,12 @@ router.patch('/users/:id/status', async (req, res) => {
   });
 });
 router.post('/coaches/:id/credit', async (req, res) => {
+  const [[creditManager]] = await pool.execute(
+    `SELECT u.id FROM users u JOIN roles r ON r.id=u.role_id
+     WHERE u.id=? AND u.club_id=? AND u.mobile=? AND u.status='active' AND r.name='superadmin'`,
+    [req.auth.sub, req.auth.clubId, creditManagerMobile],
+  );
+  if (!creditManager) return res.status(403).json({ message: 'افزودن روز اعتبار فقط برای حساب مجاز امکان‌پذیر است.' });
   const id = z.uuid().safeParse(req.params.id);
   const payload = z.object({ days: z.number().int().min(1).max(3650) }).safeParse(req.body);
   if (!id.success || !payload.success) return res.status(400).json({ message: 'شناسه مربی یا تعداد روزها معتبر نیست.' });

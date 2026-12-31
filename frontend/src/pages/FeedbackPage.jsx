@@ -5,7 +5,7 @@ import { authenticatedFetch, getToken } from '../utils/authStorage.js';
 import DashboardBackLink from '../components/DashboardBackLink.jsx';
 import './CoachDashboard.css';
 
-const api = import.meta.env.VITE_API_URL || 'http://localhost:4000/api';
+const api = import.meta.env.VITE_API_URL || '/api';
 const sentDate = new Intl.DateTimeFormat('fa-IR', { timeZone: 'Asia/Tehran', dateStyle: 'medium', timeStyle: 'short' });
 
 export function CoachFeedbackPage() {

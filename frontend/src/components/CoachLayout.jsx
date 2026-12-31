@@ -26,8 +26,7 @@ export default function CoachLayout({ children, user }) {
   return <div className="coach-shell coach-drawer-shell" dir="rtl">
     <header className="coach-drawer-header">
       <button type="button" aria-label="باز کردن منوی مربی" aria-expanded={menuOpen} aria-controls="coach-drawer" onClick={() => { sidebar.current.showModal(); setMenuOpen(true); }}><InterfaceIcon name="menu" /></button>
-      <nav className="coach-quick-links" aria-label="دسترسی سریع"><a href="/coach#coach-students">شاگردها</a><a href="/coach#coach-programs">برنامه‌ها</a></nav>
-      <a className="panel-header-brand" href="/coach"><img src="/training-brand.jpeg" alt="" /><span>مربی من · پنل مربی</span></a>
+      <a className="panel-header-brand" href="/coach"><img src="/training-brand.jpeg" alt="" /><span>پایدار · پنل مربی</span></a>
     </header>
     <dialog ref={sidebar} id="coach-drawer" className="coach-sidebar coach-drawer" aria-label="منوی مربی" onClose={() => setMenuOpen(false)} onClick={event => {
       if (event.target !== event.currentTarget) return;
@@ -35,7 +34,7 @@ export default function CoachLayout({ children, user }) {
       if (event.clientX < bounds.left || event.clientX > bounds.right) closeMenu();
     }}>
       <button className="coach-drawer-close" type="button" aria-label="بستن منو" onClick={closeMenu}><InterfaceIcon name="close" /></button>
-      <a className="coach-sidebar-brand" href="/coach"><img src="/training-brand.jpeg" alt="" /><span>مربی من<small>پنل مربی</small></span></a>
+      <a className="coach-sidebar-brand" href="/coach"><img src="/training-brand.jpeg" alt="" /><span>پایدار<small>پنل مربی</small></span></a>
       <nav aria-label="منوی مربی">{links.map(([icon, label, href]) => {
         const active = path === href || (href === '/coach/programs/new' && /^\/coach\/programs\/[^/]+\/edit$/.test(path));
         return <a key={href} href={href} className={active ? 'active' : ''} aria-current={active ? 'page' : undefined}><InterfaceIcon name={icon} />{label}</a>;

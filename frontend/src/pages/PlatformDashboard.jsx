@@ -3,7 +3,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { authenticatedFetch, clearSession, getToken } from '../utils/authStorage.js';
 import './CoachDashboard.css';
 
-const api = import.meta.env.VITE_API_URL || 'http://localhost:4000/api';
+const api = import.meta.env.VITE_API_URL || '/api';
 const roles = { admin: 'مدیر باشگاه', coach: 'مربی', student: 'شاگرد', superadmin: 'مدیر کل' };
 const statuses = { active: 'فعال', inactive: 'غیرفعال', blocked: 'مسدود' };
 const registrationDate = new Intl.DateTimeFormat('fa-IR', { timeZone: 'Asia/Tehran', dateStyle: 'medium' });
@@ -45,6 +45,7 @@ function CoachRoster({ coach, onClose }) {
 }
 
 export default function PlatformDashboard({ user }) {
+  const canAddCoachCredit = user?.role?.name === 'superadmin' && user.phone === '09015524449';
   const [selectedCoach, setSelectedCoach] = useState(null);
   const [managerFormOpen, setManagerFormOpen] = useState(false);
   const [initialPassword, setInitialPassword] = useState('');
@@ -171,12 +172,12 @@ export default function PlatformDashboard({ user }) {
       </div>
       {error && <p className="coach-feedback" role="alert">{error}<button type="button" onClick={() => setAttempt(value => value + 1)}>تلاش دوباره</button></p>}
       {notice && <SuccessToast key={notice}>{notice}</SuccessToast>}{loading && <p role="status">در حال دریافت کاربران…</p>}
-      {result && <section className="coach-card"><div className="coach-table"><table><thead><tr><th>نام</th><th>شماره همراه</th><th>نقش</th><th>تاریخ ثبت‌نام</th><th>شاگردان</th><th>اعتبار پنل</th><th>وضعیت</th><th>دسترسی مدیریت</th></tr></thead><tbody>{result.users.map(item => <tr key={item.id}><th scope="row">{item.name}</th><td dir="ltr">{item.mobile}</td><td>{roles[item.role] || item.role}</td><td>{item.createdAt ? registrationDate.format(new Date(item.createdAt)) : "—"}</td><td>{item.role === "coach" ? <button type="button" onClick={() => setSelectedCoach(item)}>{Number(item.studentCount ?? 0).toLocaleString("fa-IR")} شاگرد · جزئیات</button> : "—"}</td><td>{item.role === 'coach' ? <>
+      {result && <section className="coach-card"><div className="coach-table"><table><thead><tr><th>نام</th><th>شماره همراه</th><th>نقش</th><th>تاریخ ثبت‌نام</th><th>شاگردان</th><th>اعتبار پنل</th><th>وضعیت</th><th>دسترسی مدیریت</th></tr></thead><tbody>{result.users.map(item => <tr key={item.id}><th scope="row">{item.name}</th><td dir="ltr">{item.mobile}</td><td>{roles[item.role] || item.role}</td><td>{item.createdAt ? registrationDate.format(new Date(item.createdAt)) : "—"}</td><td>{item.role === "coach" ? <button type="button" onClick={() => setSelectedCoach(item)}>{Number(item.studentCount ?? 0).toLocaleString("fa-IR")} شاگرد · جزئیات</button> : "—"}</td><td className={canAddCoachCredit && item.role === 'coach' ? 'platform-credit-cell' : undefined}>{item.role === 'coach' ? <>
   <span>{Number(item.remainingDays) > 0 ? Number(item.remainingDays).toLocaleString('fa-IR') + ' روز مانده' : '۰ روز · منقضی'}</span>
-  <form className="coach-actions coach-credit-form" onSubmit={event => addCoachCredit(event, item.id)}>
-    <input name="days" type="number" min={1} max={3650} step={1} required placeholder="روز" aria-label={'روزهای شارژ ' + item.name} disabled={busy || loading} />
-    <button type="submit" disabled={busy || loading}>شارژ</button>
-  </form>
+  {canAddCoachCredit && <form className="coach-actions coach-credit-form" onSubmit={event => addCoachCredit(event, item.id)}>
+    <label>روزهای تمدید<input name="days" type="number" min={1} max={3650} step={1} required placeholder="مثلاً ۳۰" aria-label={'روزهای تمدید ' + item.name} disabled={busy || loading} /></label>
+    <button type="submit" disabled={busy || loading}>افزودن روز</button>
+  </form>}
 </> : '—'}</td><td>{item.id === user.id ? statuses[item.status] : <select aria-label={`وضعیت ${item.name}`} disabled={busy || loading} value={item.status} onChange={event => changeStatus(item.id, event.target.value)}>{Object.entries(statuses).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select>}</td>
     <td>{item.id !== user.id && (item.role === 'superadmin' ? item.previousManagementRole : item.status === 'active')
       ? <button type="button" disabled={busy || loading} onClick={() => toggleManagementAccess(item)}>

@@ -4,6 +4,7 @@ import InterfaceIcon from './InterfaceIcon.jsx';
 
 export function CoachWorkoutReports() {
   const [programs, setPrograms] = useState([]);
+  const [studentId, setStudentId] = useState('');
   const [selected, setSelected] = useState('');
   const [error, setError] = useState('');
   useEffect(() => {
@@ -13,15 +14,24 @@ export function CoachWorkoutReports() {
     }).catch(error => { if (!controller.signal.aborted) setError(error.message); });
     return () => controller.abort();
   }, []);
-  return <section className="reports-card">
-    <h2>گزارش جلسه‌های تمرین</h2>
+  const students = new Map(programs.map(program => [program.studentId, program.studentName]));
+  return <section className="reports-card workout-reports-card">
+    <h2><InterfaceIcon name="reports" /> گزارش جلسه‌های تمرین</h2>
     {error && <p role="alert">{error}</p>}
-    <label>شاگرد و برنامه
-      <select value={selected} onChange={event => setSelected(event.target.value)}>
-        <option value="">انتخاب برنامه</option>
-        {programs.map(program => <option key={program.id} value={program.id}>{program.studentName} · {program.title || 'بدون عنوان'}</option>)}
+    <div className="workout-report-filters">
+    <label>شاگرد
+      <select value={studentId} onChange={event => { setStudentId(event.target.value); setSelected(''); }}>
+        <option value="">انتخاب شاگرد</option>
+        {Array.from(students, ([id, name]) => <option key={id} value={id}>{name}</option>)}
       </select>
     </label>
+    <label>برنامه
+      <select disabled={!studentId} value={selected} onChange={event => setSelected(event.target.value)}>
+        <option value="">{studentId ? 'انتخاب برنامه' : 'ابتدا شاگرد را انتخاب کنید'}</option>
+        {programs.filter(program => program.studentId === studentId).map(program => <option key={program.id} value={program.id}>{program.title || 'بدون عنوان'}</option>)}
+      </select>
+    </label>
+    </div>
     {selected && <WorkoutHistory key={selected} programId={selected} />}
   </section>;
 }
